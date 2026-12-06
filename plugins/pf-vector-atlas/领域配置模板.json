@@ -1,0 +1,227 @@
+{
+  "schemaVersion": "2.0.0",
+  "domainId": "custom-literature-synthesis",
+  "domainName": "新综述研究课题名称",
+  "uiMeta": {
+    "atlasTitle": "研究构念多维向量图谱",
+    "boardTitle": "理论关系多维看板",
+    "theoryBoardPath": "知识库/理论/00 理论关系多维看板.pfatlas",
+    "proseDir": "写作/正文草稿",
+    "subspaceLabels": {
+      "noSym": "扣混杂子空间一",
+      "noTrait": "扣混杂子空间二"
+    },
+    "chapterPresets": [
+      {
+        "key": "all",
+        "label": "全览",
+        "axes": [
+          0,
+          1,
+          3
+        ],
+        "is3D": false,
+        "space": "emp",
+        "filter": "backbone",
+        "yaw": -0.6,
+        "pitch": 0.32,
+        "desc": "全库构念总览"
+      },
+      {
+        "key": "1",
+        "label": "1 概念与理论",
+        "axes": [
+          1,
+          0,
+          2
+        ],
+        "is3D": false,
+        "space": "prior",
+        "filter": "backbone",
+        "yaw": -0.52,
+        "pitch": 0.28,
+        "desc": "第1部分：核心概念界定与理论模型"
+      },
+      {
+        "key": "2",
+        "label": "2 测量与范式",
+        "axes": [
+          4,
+          1,
+          0
+        ],
+        "is3D": false,
+        "space": "shift",
+        "filter": "cross",
+        "yaw": -0.58,
+        "pitch": 0.3,
+        "desc": "第2部分：测量信息源与共同方法偏差诊断"
+      },
+      {
+        "key": "3",
+        "label": "3 横断与调节",
+        "axes": [
+          0,
+          2,
+          4
+        ],
+        "is3D": false,
+        "space": "emp_plus",
+        "filter": "no_sym",
+        "yaw": -0.5,
+        "pitch": 0.28,
+        "desc": "第3部分：效应范围与控制混杂后的独特贡献"
+      },
+      {
+        "key": "4",
+        "label": "4 纵向与干预",
+        "axes": [
+          3,
+          0,
+          2
+        ],
+        "is3D": true,
+        "space": "emp_plus",
+        "filter": "temporal_verified",
+        "yaw": -0.68,
+        "pitch": 0.36,
+        "desc": "第4部分：纵向预测、动态过程与干预机制"
+      },
+      {
+        "key": "5",
+        "label": "5 整合与展望",
+        "axes": [
+          0,
+          1,
+          4
+        ],
+        "is3D": false,
+        "space": "shift",
+        "filter": "gap",
+        "yaw": -0.56,
+        "pitch": 0.32,
+        "desc": "第5部分：理论整合与待检验研究空白"
+      }
+    ],
+    "subsectionCatalog": []
+  },
+  "vaultPaths": {
+    "kbDir": "知识库",
+    "cardFolders": [
+      "理论",
+      "概念",
+      "问题",
+      "测量工具",
+      "结局",
+      "方法",
+      "样本"
+    ],
+    "litFolder": "文献",
+    "edgeCsv": "",
+    "outlineXlsx": "",
+    "outlineMdDir": "",
+    "candidateCsv": "",
+    "refinementCsv": "",
+    "authenticityAuditMd": ""
+  },
+  "hyperparameters": {
+    "ppmiAlpha": 0.75,
+    "ppmiShiftBipartite": 1.12,
+    "ppmiShiftCard": 1.08,
+    "laplacianTau": 0.52,
+    "laplacianGamma": 0.42,
+    "heatBlendWeight": 0.65,
+    "bPlusKernelBlend": 0.75,
+    "alignDim": 12,
+    "embDim": 24,
+    "svdPower": 0.65,
+    "procrustesRidge": 0.28,
+    "sampleSizeBenchmarkN": 220,
+    "sampleSizeMinMult": 0.78,
+    "sampleSizeSlope": 0.22,
+    "bootstrapReplicates": 64,
+    "permReplicates": 200
+  },
+  "axisCalibrationPolicy": {
+    "contentAxisIndices": [
+      0,
+      1,
+      2
+    ],
+    "designAxisIndices": [
+      3,
+      4
+    ],
+    "poleThreshold": 0.35
+  },
+  "axes": [
+    {
+      "id": 0,
+      "key": "a0",
+      "name": "上游结构—下游结局轴",
+      "short": "结构—结局",
+      "neg": "上游易感与结构",
+      "mid": "中介运行机制",
+      "pos": "下游临床与行为结局",
+      "desc": "从上游基础结构(-0.75)，经中游中介机制(0.0)，到下游结局指标(+0.75)。",
+      "quadNeg": "上游基础与结构",
+      "quadPos": "下游表现与结局"
+    },
+    {
+      "id": 1,
+      "key": "a1",
+      "name": "核心构念—邻近混杂轴",
+      "short": "核心—混杂",
+      "neg": "目标核心能力/机制",
+      "mid": "共享方差过渡区",
+      "pos": "邻近特质或背景症状",
+      "desc": "区分目标核心构念(-0.75)与易产生共测混杂的邻近特质/背景变量(+0.75)。",
+      "quadNeg": "核心机制端",
+      "quadPos": "邻近混杂端"
+    },
+    {
+      "id": 2,
+      "key": "a2",
+      "name": "个体—人际—生态轴",
+      "short": "个体—生态",
+      "neg": "个体内加工",
+      "mid": "双人互动关系",
+      "pos": "外部环境与社会生态",
+      "desc": "从个体内隐认知与生理(-0.75)，经双人关系互动(0.0)，到家庭与社会生态(+0.75)。",
+      "quadNeg": "个体内层面",
+      "quadPos": "人际与环境层面"
+    },
+    {
+      "id": 3,
+      "key": "a3",
+      "name": "慢变发展—瞬时动态轴",
+      "short": "快慢时间尺度",
+      "neg": "长期慢变发展",
+      "mid": "干预与发作中尺度",
+      "pos": "日内与瞬时波动",
+      "desc": "从跨年发展轨迹(-0.75)，经数周干预/发作期(0.0)，到密集追踪瞬时波动(+0.75)。",
+      "quadNeg": "长期慢变尺度",
+      "quadPos": "短期瞬时尺度"
+    },
+    {
+      "id": 4,
+      "key": "a4",
+      "name": "主观自陈—客观跨源轴",
+      "short": "测量信息源",
+      "neg": "单源主观自评",
+      "mid": "访谈评定/知情人报告",
+      "pos": "行为实验/客观生理指标",
+      "desc": "从单源自评问卷(-0.75)，经访谈与他评(0.0~+0.40)，到行为任务与客观指标(+0.80)。",
+      "quadNeg": "单源自陈依赖",
+      "quadPos": "跨源与客观测量"
+    }
+  ],
+  "subspaceControls": {
+    "symNames": [],
+    "traitNames": []
+  },
+  "contrastAnchorPair": [],
+  "anchorOverrides": {},
+  "genericAxisCues": {},
+  "displayNameOverrides": {}
+}

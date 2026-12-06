@@ -1,0 +1,17 @@
+# Dependencies & caches
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+*.tmp
+
+# Personal plugin runtime data, API keys & private research datasets
+**/data.json
+**/library-db.json
+**/graph-data.json
+plugins/pf-vector-atlas/领域配置.json
+
+# OS artifacts
+.DS_Store
+Thumbs.db

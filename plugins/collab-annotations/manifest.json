@@ -1,0 +1,10 @@
+{
+  "id": "collab-annotations",
+  "name": "协作批注与智能体回复",
+  "version": "2.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "统一支持 Markdown（阅读/编辑视图）、PDF（划词/框选截图）与外部文献译文面板的原位折叠 Callout 批注插件，支持分类多色高亮、悬停预览、单条编辑、一键采纳改写与多模型 API 共享。",
+  "author": "Antigravity & nayunzhishui",
+  "authorUrl": "https://github.com/nayunzhishui/obsidian-usebetter",
+  "isDesktopOnly": true
+}

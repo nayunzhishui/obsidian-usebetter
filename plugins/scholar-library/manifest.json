@@ -1,0 +1,10 @@
+{
+  "id": "scholar-library",
+  "name": "全能文献管理与沉浸阅读",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Obsidian 类 Zotero 三栏文献管理与沉浸式阅读工作台：支持三层期刊分区与 IF、DOI/arXiv/BibTeX/RIS/知网/PDF/Zotero 多源入库、划词与整页双语翻译、AI 精读拆解、阅读统计、引文网络与协作批注联动。",
+  "author": "Antigravity & nayunzhishui",
+  "authorUrl": "https://github.com/nayunzhishui/obsidian-usebetter",
+  "isDesktopOnly": true
+}
