@@ -18,35 +18,54 @@
   display: none !important;
 }
 
+/* Scoped button reset to defeat Obsidian's beveled button:not(.clickable-icon) */
+.sl-workbench-root button,
+.sl-reader-sidebar button,
+.sl-trans-popover button {
+  background: transparent;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  height: auto;
+  color: inherit;
+  font-family: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 /* ============================================================================
    1. Shared Primitives (Icon Ghosts, Monochrome CTAs, Chevrons)
    ============================================================================ */
 
-.sl-icon-ghost {
+.sl-workbench-root button.sl-icon-ghost,
+.sl-reader-sidebar button.sl-icon-ghost {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
-  padding: 0;
-  border: none;
   border-radius: 6px;
-  background: transparent;
+  background-color: transparent;
   color: var(--text-muted);
-  cursor: pointer;
   flex-shrink: 0;
-  box-shadow: none;
-  transition: background 120ms ease, color 120ms ease;
+  transition: background-color 120ms ease, color 120ms ease;
 }
-.sl-icon-ghost:hover {
-  background: var(--background-modifier-hover);
+.sl-workbench-root button.sl-icon-ghost:hover,
+.sl-reader-sidebar button.sl-icon-ghost:hover {
+  background-color: var(--background-modifier-hover);
   color: var(--text-normal);
 }
 .sl-icon-ghost svg {
   width: 14px;
   height: 14px;
 }
-.sl-icon-ghost.sl-icon-sm {
+.sl-reader-sidebar button.sl-icon-ghost.sl-icon-sm {
   width: 24px;
   height: 24px;
 }
@@ -64,7 +83,10 @@
   height: 11px;
 }
 
-.sl-btn {
+.sl-workbench-root button.sl-btn,
+.sl-reader-sidebar button.sl-btn,
+.sl-trans-popover button.sl-btn,
+.sl-modal button.sl-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -75,15 +97,17 @@
   font-weight: 500;
   border-radius: 6px;
   border: 1px solid var(--background-modifier-border);
-  background: transparent;
+  background-color: transparent;
   color: var(--text-normal);
   box-shadow: none;
-  cursor: pointer;
   white-space: nowrap;
-  transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
 }
-.sl-btn:hover:not(:disabled) {
-  background: var(--background-modifier-hover);
+.sl-workbench-root button.sl-btn:hover:not(:disabled),
+.sl-reader-sidebar button.sl-btn:hover:not(:disabled),
+.sl-trans-popover button.sl-btn:hover:not(:disabled),
+.sl-modal button.sl-btn:hover:not(:disabled) {
+  background-color: var(--background-modifier-hover);
   border-color: var(--background-modifier-border-hover);
 }
 .sl-btn:disabled {
@@ -91,10 +115,13 @@
   cursor: not-allowed;
 }
 
-.sl-btn-primary,
-.sl-btn-primary-mono {
+.sl-workbench-root button.sl-btn-primary,
+.sl-workbench-root button.sl-btn-primary-mono,
+.sl-reader-sidebar button.sl-btn-primary,
+.sl-trans-popover button.sl-btn-primary,
+.sl-modal button.sl-btn-primary {
   border-color: transparent !important;
-  background: var(--text-normal) !important;
+  background-color: var(--text-normal) !important;
   color: var(--background-primary) !important;
 }
 .sl-btn-primary:hover:not(:disabled),
@@ -102,28 +129,26 @@
   opacity: 0.86;
 }
 
-.sl-btn-danger {
+.sl-workbench-root button.sl-btn-danger,
+.sl-modal button.sl-btn-danger {
   color: var(--text-error);
 }
-.sl-btn-danger:hover:not(:disabled) {
+.sl-workbench-root button.sl-btn-danger:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--text-error) 40%, transparent);
-  background: color-mix(in srgb, var(--text-error) 8%, transparent);
+  background-color: color-mix(in srgb, var(--text-error) 8%, transparent);
 }
 
-.sl-inline-link {
+.sl-workbench-root button.sl-inline-link,
+.sl-reader-sidebar button.sl-inline-link {
   font-size: 11.5px;
-  padding: 1px 4px;
-  height: auto;
-  border: none;
+  padding: 1px 5px;
   border-radius: 4px;
-  background: transparent;
   color: var(--text-muted);
-  box-shadow: none;
-  cursor: pointer;
 }
-.sl-inline-link:hover {
+.sl-workbench-root button.sl-inline-link:hover,
+.sl-reader-sidebar button.sl-inline-link:hover {
   color: var(--text-normal);
-  background: var(--background-modifier-hover);
+  background-color: var(--background-modifier-hover);
 }
 
 /* ============================================================================
@@ -1114,45 +1139,47 @@
    4. Floating Translate Trigger, Popover & Selection Annotate Pill
    ============================================================================ */
 
-.sl-trans-trigger,
-.sl-reader-annot-float {
+button.sl-trans-trigger,
+button.sl-reader-annot-float {
   position: fixed;
-  z-index: 9996;
+  z-index: 42;
   height: 28px;
-  padding: 0 10px;
+  min-height: 0;
+  padding: 0 11px;
   border-radius: 999px;
   border: 1px solid var(--background-modifier-border);
-  background: var(--background-primary);
+  background-color: var(--background-primary);
   color: var(--text-normal);
   font-size: 12px;
   font-weight: 500;
   box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.12),
-    0 1px 3px rgba(0, 0, 0, 0.06);
+    0 8px 22px rgba(0, 0, 0, 0.12),
+    0 1px 4px rgba(0, 0, 0, 0.06);
   cursor: pointer;
   transition: transform 110ms ease, border-color 110ms ease;
 }
-.sl-trans-trigger:hover,
-.sl-reader-annot-float:hover {
+button.sl-trans-trigger:hover,
+button.sl-reader-annot-float:hover {
   transform: translateY(-1px);
   border-color: var(--background-modifier-border-hover);
+  background-color: var(--background-primary);
 }
 
 .sl-trans-popover {
   position: fixed;
-  z-index: 9997;
+  z-index: 42;
   width: 360px;
   max-width: calc(100vw - 24px);
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid var(--background-modifier-border);
   background: var(--background-primary);
   box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.14),
-    0 2px 8px rgba(0, 0, 0, 0.06);
+    0 20px 48px -12px rgba(0, 0, 0, 0.16),
+    0 4px 14px -2px rgba(0, 0, 0, 0.06);
 }
 .sl-trans-head {
   display: flex;

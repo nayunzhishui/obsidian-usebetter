@@ -699,7 +699,8 @@ export default class CollabAnnotationsPlugin extends Plugin {
         {
           mode: "draft",
           doc: activeDoc,
-          sourceLabel: `${sel.file.basename} · L${targetLine + 1}`,
+          sourceLabel: `第 ${targetLine + 1} 行`,
+          sourceTooltip: `${sel.file.path} · 第 ${targetLine + 1} 行`,
           initialQuote: sel.quote,
           defaultCategory: sel.defaultCategory,
           anchorRect: sel.anchorRect,
@@ -758,7 +759,8 @@ export default class CollabAnnotationsPlugin extends Plugin {
       {
         mode: "draft",
         doc: activeDoc,
-        sourceLabel: `${sel.pdfFile.basename} · p.${sel.page}`,
+        sourceLabel: `PDF · p.${sel.page}`,
+        sourceTooltip: `${sel.pdfFile.path} · 第 ${sel.page} 页`,
         initialQuote: sel.quote,
         cropPreviewDataUrl: sel.cropPreviewDataUrl,
         anchorRect: sel.anchorRect,

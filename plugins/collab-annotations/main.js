@@ -1724,7 +1724,13 @@ function streamLocalCli(command, args, stdinText, cwd, timeoutMs, signal, onChun
     const child = (0, import_node_child_process.spawn)(command, args, {
       cwd,
       shell: process.platform === "win32",
-      windowsHide: true
+      windowsHide: true,
+      env: {
+        ...process.env,
+        NO_COLOR: "1",
+        FORCE_COLOR: "0",
+        PYTHONIOENCODING: "utf-8"
+      }
     });
     let stdoutAcc = "";
     const stderrChunks = [];
@@ -1745,9 +1751,10 @@ function streamLocalCli(command, args, stdinText, cwd, timeoutMs, signal, onChun
       child.kill();
       finish(new Error(`\u672C\u5730 CLI \u6267\u884C\u8D85\u8FC7 ${Math.round(timeoutMs / 1e3)} \u79D2\u8D85\u65F6\u3002`));
     }, timeoutMs);
+    const stripAnsi = (s) => s.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "");
     const decoder = new TextDecoder("utf-8");
     child.stdout?.on("data", (d) => {
-      const txt = decoder.decode(d, { stream: true });
+      const txt = stripAnsi(decoder.decode(d, { stream: true }));
       if (txt) {
         stdoutAcc += txt;
         onChunk(txt);
@@ -1756,7 +1763,7 @@ function streamLocalCli(command, args, stdinText, cwd, timeoutMs, signal, onChun
     child.stderr?.on("data", (d) => stderrChunks.push(d));
     child.on("error", (err) => finish(new Error(`\u542F\u52A8\u672C\u5730 CLI \u5931\u8D25\uFF08${command}\uFF09\uFF1A${err.message}`)));
     child.on("close", (code) => {
-      const rem = decoder.decode();
+      const rem = stripAnsi(decoder.decode());
       if (rem) {
         stdoutAcc += rem;
         onChunk(rem);
@@ -4175,8 +4182,11 @@ var AnchoredChatPopover = class {
     const header = root.createDiv({ cls: "ca-pop-header" });
     const headerLeft = header.createDiv({ cls: "ca-pop-header-left" });
     this.catBtnEl = headerLeft.createEl("button", {
-      cls: "ca-pop-cat-trigger",
+      cls: "ca-pop-cat-trigger clickable-icon",
       attr: { type: "button", title: "\u5207\u6362\u6279\u6CE8\u5206\u7C7B" }
+    });
+    this.catBtnEl.addEventListener("mousedown", (ev) => {
+      ev.stopPropagation();
     });
     this.catBtnEl.addEventListener("click", (ev) => {
       ev.preventDefault();
@@ -4208,7 +4218,7 @@ var AnchoredChatPopover = class {
     const toolbar = composer.createDiv({ cls: "ca-pop-toolbar" });
     const toolsLeft = toolbar.createDiv({ cls: "ca-pop-tools-left" });
     this.instantToggleBtn = toolsLeft.createEl("button", {
-      cls: "ca-pop-micro-btn",
+      cls: "ca-pop-micro-btn clickable-icon",
       attr: { type: "button" }
     });
     this.instantToggleBtn.addEventListener("click", () => {
@@ -4217,16 +4227,20 @@ var AnchoredChatPopover = class {
       this.refreshComposerControls();
     });
     this.webToggleBtn = toolsLeft.createEl("button", {
-      cls: "ca-pop-micro-btn",
+      cls: "ca-pop-micro-btn clickable-icon",
       attr: { type: "button", title: "\u5F00\u5173\u672C\u8F6E\u81EA\u4E3B\u8054\u7F51\u68C0\u7D22" }
     });
     this.webToggleBtn.addEventListener("click", () => {
       this.allowWebTool = !this.allowWebTool;
       this.refreshComposerControls();
     });
+    toolsLeft.createSpan({ cls: "ca-pop-divider" });
     this.modelBtnEl = toolsLeft.createEl("button", {
-      cls: "ca-pop-model-trigger",
-      attr: { type: "button", title: "\u9009\u62E9\u6A21\u578B\u9884\u8BBE" }
+      cls: "ca-pop-model-trigger clickable-icon",
+      attr: { type: "button", title: "\u5207\u6362\u6A21\u578B\u6216\u672C\u5730 CLI Agent" }
+    });
+    this.modelBtnEl.addEventListener("mousedown", (ev) => {
+      ev.stopPropagation();
     });
     this.modelBtnEl.addEventListener("click", (ev) => {
       ev.preventDefault();
@@ -4235,7 +4249,7 @@ var AnchoredChatPopover = class {
     });
     const toolsRight = toolbar.createDiv({ cls: "ca-pop-tools-right" });
     this.sendBtnEl = toolsRight.createEl("button", {
-      cls: "ca-pop-send-btn",
+      cls: "ca-pop-send-btn clickable-icon",
       attr: { type: "button", title: "\u53D1\u9001\uFF08Enter\uFF09" }
     });
     this.sendBtnEl.addEventListener("click", () => {
@@ -4368,19 +4382,18 @@ var AnchoredChatPopover = class {
     if (this.headerMetaEl) {
       if (thread) {
         const loc = thread.targetKind === "pdf" && thread.pdfAnchor ? `p.${thread.pdfAnchor.page}` : `L${thread.startLine + 1}`;
-        const shortFile = thread.filePath.split("/").pop()?.replace(/\.md$/i, "") ?? thread.filePath;
-        this.headerMetaEl.setText(`${shortFile} \xB7 ${loc}`);
+        this.headerMetaEl.setText(loc);
         this.headerMetaEl.title = `${thread.filePath} \xB7 ${statusToLabel(thread.status)}`;
       } else if (this.draftOpts) {
         this.headerMetaEl.setText(this.draftOpts.sourceLabel);
-        this.headerMetaEl.title = this.draftOpts.sourceLabel;
+        this.headerMetaEl.title = this.draftOpts.sourceTooltip ?? this.draftOpts.sourceLabel;
       }
     }
     if (this.headerRightEl) {
       this.headerRightEl.empty();
       if (thread) {
         const resolveBtn = this.headerRightEl.createEl("button", {
-          cls: `ca-icon-ghost ${thread.status === "resolved" ? "is-active" : ""}`,
+          cls: `ca-icon-ghost clickable-icon ${thread.status === "resolved" ? "is-active" : ""}`,
           attr: {
             type: "button",
             title: thread.status === "resolved" ? "\u91CD\u65B0\u6253\u5F00" : "\u6807\u8BB0\u4E3A\u5DF2\u89E3\u51B3"
@@ -4392,7 +4405,7 @@ var AnchoredChatPopover = class {
           void this.host.onChangeStatus(thread, next);
         });
         const sidebarBtn = this.headerRightEl.createEl("button", {
-          cls: "ca-icon-ghost",
+          cls: "ca-icon-ghost clickable-icon",
           attr: { type: "button", title: "\u5728\u53F3\u4FA7\u680F\u56FA\u5B9A\u67E5\u770B" }
         });
         (0, import_obsidian7.setIcon)(sidebarBtn, "panel-right");
@@ -4402,7 +4415,7 @@ var AnchoredChatPopover = class {
         });
       }
       const closeBtn = this.headerRightEl.createEl("button", {
-        cls: "ca-icon-ghost",
+        cls: "ca-icon-ghost clickable-icon",
         attr: { type: "button", title: "\u5173\u95ED\uFF08Esc\uFF09" }
       });
       (0, import_obsidian7.setIcon)(closeBtn, "x");
@@ -4456,7 +4469,7 @@ var AnchoredChatPopover = class {
       textEl.title = this.currentQuote;
       if (this.mode === "draft") {
         const editBtn = row.createEl("button", {
-          cls: "ca-icon-ghost ca-pop-quote-edit-btn",
+          cls: "ca-icon-ghost clickable-icon ca-pop-quote-edit-btn",
           attr: { type: "button", title: "\u5FAE\u8C03\u9009\u6587" }
         });
         (0, import_obsidian7.setIcon)(editBtn, "pencil");
@@ -4508,9 +4521,9 @@ var AnchoredChatPopover = class {
     }
     if (this.composerInputEl) {
       if (this.mode === "draft") {
-        this.composerInputEl.placeholder = this.instantReplyOn && profiles.length > 0 ? "\u63D0\u95EE\u6216\u5199\u4E0B\u60F3\u6CD5\u2026\uFF08Enter \u5373\u65F6\u6D41\u5F0F\u5BF9\u8BDD\uFF0CShift+Enter \u6362\u884C\uFF09" : "\u5199\u4E0B\u6279\u6CE8\u2026\uFF08Enter \u4FDD\u5B58\uFF0C\u8F93\u5165 @AI \u53EF\u89E6\u53D1\u56DE\u590D\uFF09";
+        this.composerInputEl.placeholder = this.instantReplyOn && profiles.length > 0 ? "\u5199\u4E0B\u7591\u95EE\u6216\u60F3\u6CD5\uFF0CEnter \u53D1\u9001\u2026" : "\u5199\u4E0B\u6279\u6CE8\uFF0CEnter \u4FDD\u5B58\uFF08\u8F93\u5165 @AI \u53EF\u89E6\u53D1\u56DE\u590D\uFF09\u2026";
       } else {
-        this.composerInputEl.placeholder = this.instantReplyOn && profiles.length > 0 ? "\u7EE7\u7EED\u8FFD\u95EE\u2026\uFF08Enter \u53D1\u9001\uFF0C@CLI \u79FB\u4EA4\u672C\u5730\u4EE3\u7406\uFF09" : "\u8FFD\u52A0\u56DE\u590D\u2026\uFF08Enter \u4FDD\u5B58\uFF0C@AI \u5524\u8D77\u5373\u65F6\u56DE\u590D\uFF09";
+        this.composerInputEl.placeholder = this.instantReplyOn && profiles.length > 0 ? "\u7EE7\u7EED\u8FFD\u95EE\u2026\uFF08@CLI \u53EF\u4EA4\u672C\u5730 Agent\uFF09" : "\u8FFD\u52A0\u56DE\u590D\u2026\uFF08@AI \u6216 @CLI \u53EF\u89E6\u53D1\u56DE\u590D\uFF09";
       }
     }
     if (this.sendBtnEl) {
@@ -4542,7 +4555,12 @@ var AnchoredChatPopover = class {
         });
       });
     }
-    menu.showAtMouseEvent(ev);
+    const rect = this.catBtnEl?.getBoundingClientRect();
+    if (rect) {
+      menu.showAtPosition({ x: Math.round(rect.left), y: Math.round(rect.bottom + 4) });
+    } else {
+      menu.showAtMouseEvent(ev);
+    }
   }
   openModelMenu(ev) {
     const settings = this.host.getSettings();
@@ -4578,9 +4596,14 @@ var AnchoredChatPopover = class {
     }
     menu.addSeparator();
     menu.addItem((item) => {
-      item.setTitle("\u7BA1\u7406\u6A21\u578B\u9884\u8BBE\u4E0E\u8054\u7F51\u641C\u7D22\u2026").setIcon("settings").onClick(() => this.host.onOpenSettings());
+      item.setTitle("\u7BA1\u7406\u6A21\u578B\u9884\u8BBE\u4E0E\u672C\u5730 Agent\u2026").setIcon("settings").onClick(() => this.host.onOpenSettings());
     });
-    menu.showAtMouseEvent(ev);
+    const rect = this.modelBtnEl?.getBoundingClientRect();
+    if (rect) {
+      menu.showAtPosition({ x: Math.round(rect.left), y: Math.round(rect.bottom + 4) });
+    } else {
+      menu.showAtMouseEvent(ev);
+    }
   }
   autoGrowTextarea() {
     const ta = this.composerInputEl;
@@ -5065,23 +5088,46 @@ var CollabAnnotationsSettingTab = class extends import_obsidian8.PluginSettingTa
       await this.plugin.saveSettings();
       this.display();
     });
-    const cliBtn = tplRow.createEl("button", {
+    const claudeCliBtn = tplRow.createEl("button", {
       cls: "ca-settings-tpl-btn",
-      text: "+ \u672C\u5730 CLI",
-      attr: { type: "button" }
+      text: "+ Claude Code (\u672C\u5730)",
+      attr: { type: "button", title: "\u76F4\u63A5\u8C03\u7528\u672C\u673A\u5DF2\u5B89\u88C5\u7684 Claude Code CLI \u8BFB\u5E93\u5E76\u6D41\u5F0F\u56DE\u590D" }
     });
-    cliBtn.addEventListener("click", async () => {
+    claudeCliBtn.addEventListener("click", async () => {
       const p = {
         id: makeProfileId(),
-        name: `\u672C\u5730 CLI ${s.apiProfiles.length + 1}`,
+        name: "Claude Code \u672C\u5730",
         mode: "local-cli",
         baseUrl: "",
         apiKey: "",
         model: "",
         sendImages: false,
         cliCommand: "claude",
-        cliArgs: "-p",
-        timeoutSeconds: 120
+        cliArgs: "-p --output-format text",
+        timeoutSeconds: 180
+      };
+      s.apiProfiles.push(p);
+      if (!s.activeProfileId) s.activeProfileId = p.id;
+      await this.plugin.saveSettings();
+      this.display();
+    });
+    const codexCliBtn = tplRow.createEl("button", {
+      cls: "ca-settings-tpl-btn",
+      text: "+ Codex CLI (\u672C\u5730)",
+      attr: { type: "button", title: "\u76F4\u63A5\u8C03\u7528\u672C\u673A\u5DF2\u5B89\u88C5\u7684 OpenAI Codex CLI \u8BFB\u5E93\u5E76\u6D41\u5F0F\u56DE\u590D\uFF08\u517C\u5BB9\u975E Git \u77E5\u8BC6\u5E93\uFF09" }
+    });
+    codexCliBtn.addEventListener("click", async () => {
+      const p = {
+        id: makeProfileId(),
+        name: "Codex \u672C\u5730",
+        mode: "local-cli",
+        baseUrl: "",
+        apiKey: "",
+        model: "",
+        sendImages: false,
+        cliCommand: "codex",
+        cliArgs: "exec --skip-git-repo-check --color never -s read-only -",
+        timeoutSeconds: 180
       };
       s.apiProfiles.push(p);
       if (!s.activeProfileId) s.activeProfileId = p.id;
@@ -6748,7 +6794,8 @@ var CollabAnnotationsPlugin = class extends import_obsidian10.Plugin {
         {
           mode: "draft",
           doc: activeDoc,
-          sourceLabel: `${sel.file.basename} \xB7 L${targetLine + 1}`,
+          sourceLabel: `\u7B2C ${targetLine + 1} \u884C`,
+          sourceTooltip: `${sel.file.path} \xB7 \u7B2C ${targetLine + 1} \u884C`,
           initialQuote: sel.quote,
           defaultCategory: sel.defaultCategory,
           anchorRect: sel.anchorRect,
@@ -6803,7 +6850,8 @@ var CollabAnnotationsPlugin = class extends import_obsidian10.Plugin {
       {
         mode: "draft",
         doc: activeDoc,
-        sourceLabel: `${sel.pdfFile.basename} \xB7 p.${sel.page}`,
+        sourceLabel: `PDF \xB7 p.${sel.page}`,
+        sourceTooltip: `${sel.pdfFile.path} \xB7 \u7B2C ${sel.page} \u9875`,
         initialQuote: sel.quote,
         cropPreviewDataUrl: sel.cropPreviewDataUrl,
         anchorRect: sel.anchorRect,

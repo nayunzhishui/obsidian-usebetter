@@ -507,6 +507,12 @@ function streamLocalCli(
       cwd,
       shell: process.platform === "win32",
       windowsHide: true,
+      env: {
+        ...process.env,
+        NO_COLOR: "1",
+        FORCE_COLOR: "0",
+        PYTHONIOENCODING: "utf-8",
+      },
     });
 
     let stdoutAcc = "";
@@ -532,9 +538,10 @@ function streamLocalCli(
       finish(new Error(`本地 CLI 执行超过 ${Math.round(timeoutMs / 1000)} 秒超时。`));
     }, timeoutMs);
 
+    const stripAnsi = (s: string) => s.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "");
     const decoder = new TextDecoder("utf-8");
     child.stdout?.on("data", (d: Buffer) => {
-      const txt = decoder.decode(d, { stream: true });
+      const txt = stripAnsi(decoder.decode(d, { stream: true }));
       if (txt) {
         stdoutAcc += txt;
         onChunk(txt);
@@ -543,7 +550,7 @@ function streamLocalCli(
     child.stderr?.on("data", (d: Buffer) => stderrChunks.push(d));
     child.on("error", (err) => finish(new Error(`启动本地 CLI 失败（${command}）：${err.message}`)));
     child.on("close", (code) => {
-      const rem = decoder.decode();
+      const rem = stripAnsi(decoder.decode());
       if (rem) {
         stdoutAcc += rem;
         onChunk(rem);

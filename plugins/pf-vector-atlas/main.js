@@ -480,6 +480,7 @@ class PfVectorAtlasView extends ItemView {
       zoom: 1.0,
       yaw: -0.62,
       pitch: 0.34,
+      drag3DMode: "orbit",
       selectedNodeId: null,
       compareNodeId: null,
       selectedEdgeId: null,
@@ -954,6 +955,30 @@ class PfVectorAtlasView extends ItemView {
       });
     }
 
+    const panToggleBtn = camBar.createEl("button", {
+      cls: "pfva-btn",
+      text: "平移位置",
+      attr: { title: "开启后左键直接拖动正方体位置；平时也可随时用右键拖拽或 Shift+左键拖拽平移" },
+    });
+    this.pan3DBtnEl = panToggleBtn;
+    panToggleBtn.addEventListener("click", () => {
+      this.state.drag3DMode = this.state.drag3DMode === "pan" ? "orbit" : "pan";
+      panToggleBtn.toggleClass("is-active", this.state.drag3DMode === "pan");
+      panToggleBtn.setText(this.state.drag3DMode === "pan" ? "平移中 ✓" : "平移位置");
+    });
+
+    const center3DBtn = camBar.createEl("button", {
+      cls: "pfva-btn",
+      text: "居中",
+      attr: { title: "将 3D 正方体位置与缩放重置到画布居中安全区" },
+    });
+    center3DBtn.addEventListener("click", () => {
+      this.state.panX = 0;
+      this.state.panY = 0;
+      this.state.zoom = 1.0;
+      this.requestRender();
+    });
+
     const footer = stage.createDiv({ cls: "pfva-footer" });
     this.footerEl = footer;
     this.legendEl = footer.createDiv({ cls: "pfva-legend-bar" });
@@ -1167,6 +1192,10 @@ class PfVectorAtlasView extends ItemView {
     let movedDist = 0;
     let dragNodeId = null;
 
+    this.canvas.addEventListener("contextmenu", (e) => {
+      if (this.state.is3D) e.preventDefault();
+    });
+
     this.canvas.addEventListener("mousedown", (e) => {
       this.popoverEl.addClass("is-hidden");
       if (this.bookmarkPopEl) this.bookmarkPopEl.addClass("is-hidden");
@@ -1178,7 +1207,7 @@ class PfVectorAtlasView extends ItemView {
       dragStartY = my;
       movedDist = 0;
 
-      if (this.state.is3D) {
+      if (this.state.is3D && e.button === 0) {
         const hitG = this.hitTestGizmo(mx, my);
         if (hitG) {
           this.animateCamera3D(hitG.yaw, hitG.pitch);
@@ -1190,8 +1219,14 @@ class PfVectorAtlasView extends ItemView {
       if (!this.state.is3D && e.button === 0 && !e.shiftKey && hitNode && hitNode.node.type !== "文献") {
         dragMode = "node2d";
         dragNodeId = hitNode.node.id;
-      } else if (this.state.is3D && e.button === 0 && !e.altKey) {
-        dragMode = "orbit";
+      } else if (this.state.is3D) {
+        const wantPan =
+          this.state.drag3DMode === "pan" ||
+          e.button === 2 ||
+          e.button === 1 ||
+          e.shiftKey ||
+          e.altKey;
+        dragMode = wantPan ? "pan" : "orbit";
       } else {
         dragMode = "pan";
       }
@@ -1264,7 +1299,7 @@ class PfVectorAtlasView extends ItemView {
       dragNodeId = null;
       this.canvas.removeClass("is-dragging");
 
-      if (wasClick && e.target === this.canvas) {
+      if (wasClick && e.button === 0 && e.target === this.canvas) {
         const rect = this.canvas.getBoundingClientRect();
         const mx = e.clientX - rect.left;
         const my = e.clientY - rect.top;
@@ -3106,14 +3141,21 @@ class PfVectorAtlasView extends ItemView {
     const pal = this.getPalette(forcePaper);
     const drawerOpen = !forcePaper && this.drawerEl && !this.drawerEl.hasClass("is-closed");
     const drawerWidth = drawerOpen ? this.drawerEl.getBoundingClientRect().width || this.drawerWidth : 0;
-    const topReserve = this.state.is3D ? 28 : 36;
+    const camBarBottom =
+      !forcePaper && this.state.is3D && this.camBarEl && !this.camBarEl.hasClass("is-hidden")
+        ? this.camBarEl.offsetTop + this.camBarEl.offsetHeight + 16
+        : 0;
+    const topReserve = this.state.is3D ? Math.max(forcePaper ? 36 : 84, camBarBottom) : 36;
     const bottomReserve = forcePaper ? 28 : 56;
 
     const availW = Math.max(220, width - drawerWidth);
     const availH = Math.max(190, height - bottomReserve);
     const cx = availW * 0.5 + this.state.panX;
-    const cy = topReserve + (availH - topReserve) * 0.5 + this.state.panY;
-    const scaleRadius = Math.min(availW * 0.43, (availH - topReserve) * 0.42) * (this.state.is3D ? 0.88 : 1.0) * this.state.zoom;
+    const cy = topReserve + (availH - topReserve) * (this.state.is3D ? 0.53 : 0.5) + this.state.panY;
+    const scaleRadius =
+      (this.state.is3D
+        ? Math.min(availW * 0.37, (availH - topReserve) * 0.33)
+        : Math.min(availW * 0.43, (availH - topReserve) * 0.42)) * this.state.zoom;
 
     ctx.save();
     if (forcePaper || this.state.paperMode) {
@@ -3682,8 +3724,9 @@ class PfVectorAtlasView extends ItemView {
         const verCnt = activeEdges.filter((x) =>
           ["prospective_betw", "within_lagged", "causal_precedence"].includes(x.edge.temporalStatus)
         ).length;
+        const panTip = this.state.is3D ? " · 右键/Shift拖或点「平移位置」移动正方体" : "";
         this.statusEl.setText(
-          `${renderList.length} 节点 · ${activeEdges.length} 关系（时序已验 ${verCnt} / 横断预警 ${warnCnt}）· 双击开笔记 · Shift+单击对比`
+          `${renderList.length} 节点 · ${activeEdges.length} 关系（时序已验 ${verCnt} / 横断预警 ${warnCnt}）· 双击开笔记${panTip}`
         );
       }
     }

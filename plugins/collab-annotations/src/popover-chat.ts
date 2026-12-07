@@ -58,6 +58,7 @@ export interface PopoverOpenDraftOptions {
   mode: "draft";
   doc?: Document;
   sourceLabel: string;
+  sourceTooltip?: string;
   initialQuote: string;
   defaultCategory?: ThreadCategory;
   cropPreviewDataUrl?: string;
@@ -178,8 +179,11 @@ export class AnchoredChatPopover {
     const headerLeft = header.createDiv({ cls: "ca-pop-header-left" });
 
     this.catBtnEl = headerLeft.createEl("button", {
-      cls: "ca-pop-cat-trigger",
+      cls: "ca-pop-cat-trigger clickable-icon",
       attr: { type: "button", title: "切换批注分类" },
+    });
+    this.catBtnEl.addEventListener("mousedown", (ev) => {
+      ev.stopPropagation();
     });
     this.catBtnEl.addEventListener("click", (ev) => {
       ev.preventDefault();
@@ -220,7 +224,7 @@ export class AnchoredChatPopover {
     const toolsLeft = toolbar.createDiv({ cls: "ca-pop-tools-left" });
 
     this.instantToggleBtn = toolsLeft.createEl("button", {
-      cls: "ca-pop-micro-btn",
+      cls: "ca-pop-micro-btn clickable-icon",
       attr: { type: "button" },
     });
     this.instantToggleBtn.addEventListener("click", () => {
@@ -230,7 +234,7 @@ export class AnchoredChatPopover {
     });
 
     this.webToggleBtn = toolsLeft.createEl("button", {
-      cls: "ca-pop-micro-btn",
+      cls: "ca-pop-micro-btn clickable-icon",
       attr: { type: "button", title: "开关本轮自主联网检索" },
     });
     this.webToggleBtn.addEventListener("click", () => {
@@ -238,9 +242,14 @@ export class AnchoredChatPopover {
       this.refreshComposerControls();
     });
 
+    toolsLeft.createSpan({ cls: "ca-pop-divider" });
+
     this.modelBtnEl = toolsLeft.createEl("button", {
-      cls: "ca-pop-model-trigger",
-      attr: { type: "button", title: "选择模型预设" },
+      cls: "ca-pop-model-trigger clickable-icon",
+      attr: { type: "button", title: "切换模型或本地 CLI Agent" },
+    });
+    this.modelBtnEl.addEventListener("mousedown", (ev) => {
+      ev.stopPropagation();
     });
     this.modelBtnEl.addEventListener("click", (ev) => {
       ev.preventDefault();
@@ -250,7 +259,7 @@ export class AnchoredChatPopover {
 
     const toolsRight = toolbar.createDiv({ cls: "ca-pop-tools-right" });
     this.sendBtnEl = toolsRight.createEl("button", {
-      cls: "ca-pop-send-btn",
+      cls: "ca-pop-send-btn clickable-icon",
       attr: { type: "button", title: "发送（Enter）" },
     });
     this.sendBtnEl.addEventListener("click", () => {
@@ -404,12 +413,11 @@ export class AnchoredChatPopover {
           thread.targetKind === "pdf" && thread.pdfAnchor
             ? `p.${thread.pdfAnchor.page}`
             : `L${thread.startLine + 1}`;
-        const shortFile = thread.filePath.split("/").pop()?.replace(/\.md$/i, "") ?? thread.filePath;
-        this.headerMetaEl.setText(`${shortFile} · ${loc}`);
+        this.headerMetaEl.setText(loc);
         this.headerMetaEl.title = `${thread.filePath} · ${statusToLabel(thread.status)}`;
       } else if (this.draftOpts) {
         this.headerMetaEl.setText(this.draftOpts.sourceLabel);
-        this.headerMetaEl.title = this.draftOpts.sourceLabel;
+        this.headerMetaEl.title = this.draftOpts.sourceTooltip ?? this.draftOpts.sourceLabel;
       }
     }
 
@@ -418,7 +426,7 @@ export class AnchoredChatPopover {
 
       if (thread) {
         const resolveBtn = this.headerRightEl.createEl("button", {
-          cls: `ca-icon-ghost ${thread.status === "resolved" ? "is-active" : ""}`,
+          cls: `ca-icon-ghost clickable-icon ${thread.status === "resolved" ? "is-active" : ""}`,
           attr: {
             type: "button",
             title: thread.status === "resolved" ? "重新打开" : "标记为已解决",
@@ -431,7 +439,7 @@ export class AnchoredChatPopover {
         });
 
         const sidebarBtn = this.headerRightEl.createEl("button", {
-          cls: "ca-icon-ghost",
+          cls: "ca-icon-ghost clickable-icon",
           attr: { type: "button", title: "在右侧栏固定查看" },
         });
         setIcon(sidebarBtn, "panel-right");
@@ -442,7 +450,7 @@ export class AnchoredChatPopover {
       }
 
       const closeBtn = this.headerRightEl.createEl("button", {
-        cls: "ca-icon-ghost",
+        cls: "ca-icon-ghost clickable-icon",
         attr: { type: "button", title: "关闭（Esc）" },
       });
       setIcon(closeBtn, "x");
@@ -502,7 +510,7 @@ export class AnchoredChatPopover {
 
       if (this.mode === "draft") {
         const editBtn = row.createEl("button", {
-          cls: "ca-icon-ghost ca-pop-quote-edit-btn",
+          cls: "ca-icon-ghost clickable-icon ca-pop-quote-edit-btn",
           attr: { type: "button", title: "微调选文" },
         });
         setIcon(editBtn, "pencil");
@@ -565,13 +573,13 @@ export class AnchoredChatPopover {
       if (this.mode === "draft") {
         this.composerInputEl.placeholder =
           this.instantReplyOn && profiles.length > 0
-            ? "提问或写下想法…（Enter 即时流式对话，Shift+Enter 换行）"
-            : "写下批注…（Enter 保存，输入 @AI 可触发回复）";
+            ? "写下疑问或想法，Enter 发送…"
+            : "写下批注，Enter 保存（输入 @AI 可触发回复）…";
       } else {
         this.composerInputEl.placeholder =
           this.instantReplyOn && profiles.length > 0
-            ? "继续追问…（Enter 发送，@CLI 移交本地代理）"
-            : "追加回复…（Enter 保存，@AI 唤起即时回复）";
+            ? "继续追问…（@CLI 可交本地 Agent）"
+            : "追加回复…（@AI 或 @CLI 可触发回复）";
       }
     }
 
@@ -608,7 +616,12 @@ export class AnchoredChatPopover {
           });
       });
     }
-    menu.showAtMouseEvent(ev);
+    const rect = this.catBtnEl?.getBoundingClientRect();
+    if (rect) {
+      menu.showAtPosition({ x: Math.round(rect.left), y: Math.round(rect.bottom + 4) });
+    } else {
+      menu.showAtMouseEvent(ev);
+    }
   }
 
   private openModelMenu(ev: MouseEvent): void {
@@ -654,11 +667,16 @@ export class AnchoredChatPopover {
     menu.addSeparator();
     menu.addItem((item) => {
       item
-        .setTitle("管理模型预设与联网搜索…")
+        .setTitle("管理模型预设与本地 Agent…")
         .setIcon("settings")
         .onClick(() => this.host.onOpenSettings());
     });
-    menu.showAtMouseEvent(ev);
+    const rect = this.modelBtnEl?.getBoundingClientRect();
+    if (rect) {
+      menu.showAtPosition({ x: Math.round(rect.left), y: Math.round(rect.bottom + 4) });
+    } else {
+      menu.showAtMouseEvent(ev);
+    }
   }
 
   private autoGrowTextarea(): void {

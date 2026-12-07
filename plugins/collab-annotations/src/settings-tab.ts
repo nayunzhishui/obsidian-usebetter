@@ -241,23 +241,47 @@ export class CollabAnnotationsSettingTab extends PluginSettingTab {
       this.display();
     });
 
-    const cliBtn = tplRow.createEl("button", {
+    const claudeCliBtn = tplRow.createEl("button", {
       cls: "ca-settings-tpl-btn",
-      text: "+ 本地 CLI",
-      attr: { type: "button" },
+      text: "+ Claude Code (本地)",
+      attr: { type: "button", title: "直接调用本机已安装的 Claude Code CLI 读库并流式回复" },
     });
-    cliBtn.addEventListener("click", async () => {
+    claudeCliBtn.addEventListener("click", async () => {
       const p: ApiProfile = {
         id: makeProfileId(),
-        name: `本地 CLI ${s.apiProfiles.length + 1}`,
+        name: "Claude Code 本地",
         mode: "local-cli",
         baseUrl: "",
         apiKey: "",
         model: "",
         sendImages: false,
         cliCommand: "claude",
-        cliArgs: "-p",
-        timeoutSeconds: 120,
+        cliArgs: "-p --output-format text",
+        timeoutSeconds: 180,
+      };
+      s.apiProfiles.push(p);
+      if (!s.activeProfileId) s.activeProfileId = p.id;
+      await this.plugin.saveSettings();
+      this.display();
+    });
+
+    const codexCliBtn = tplRow.createEl("button", {
+      cls: "ca-settings-tpl-btn",
+      text: "+ Codex CLI (本地)",
+      attr: { type: "button", title: "直接调用本机已安装的 OpenAI Codex CLI 读库并流式回复（兼容非 Git 知识库）" },
+    });
+    codexCliBtn.addEventListener("click", async () => {
+      const p: ApiProfile = {
+        id: makeProfileId(),
+        name: "Codex 本地",
+        mode: "local-cli",
+        baseUrl: "",
+        apiKey: "",
+        model: "",
+        sendImages: false,
+        cliCommand: "codex",
+        cliArgs: "exec --skip-git-repo-check --color never -s read-only -",
+        timeoutSeconds: 180,
       };
       s.apiProfiles.push(p);
       if (!s.activeProfileId) s.activeProfileId = p.id;

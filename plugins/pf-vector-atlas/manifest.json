@@ -1,7 +1,7 @@
 {
   "id": "pf-vector-atlas",
   "name": "多维向量图谱与综述写作取证台",
-  "version": "4.2.0",
+  "version": "4.2.1",
   "minAppVersion": "1.4.0",
   "description": "跨课题可配置 2D/3D 双层去偏谱嵌入图谱（A/B/B+）、理论关系看板与综述证据分层、APA 7 题录核对及笔记·译文·PDF 联读工作台。",
   "author": "Antigravity",
