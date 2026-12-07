@@ -20,7 +20,7 @@ flowchart LR
 | :--- | :--- | :--- | :--- |
 | [plugins/collab-annotations](plugins/collab-annotations) | `collab-annotations` | `2.1.0` | **协作批注与即时伴聊**：Linear × Notion 极简编辑风界面；划词/PDF框选/译文划词直接弹出**就地流式对话浮窗**，支持 `即时伴聊`/`静默批注` 一键切换、`SSE` 实时流式输出与可折叠思考过程、自主 Tool Calling 检索全库（`search_vault` / `read_note`）与联网检索（OpenAlex/Wikipedia/DuckDuckGo 或可选 Tavily/博查）、单线程升级至本地 CLI、干净结论原位 Callout 落盘（思考链不污染笔记） |
 | [plugins/scholar-library](plugins/scholar-library) | `scholar-library` | `1.1.0` | **全能文献管理与沉浸阅读**：极简编辑风类 Zotero 三栏管理台（收拢单行顶栏、原生菜单、克制低饱和分区徽章与无框双语伴读流）；DOI/arXiv/PMID/BibTeX/RIS/知网 `.enw`/本地 PDF/Zotero 7 Local API 多源入库；三层期刊分区与 IF；划词与整页双语对照翻译，译文/摘要划词带精确坐标直连 `collab-annotations` 就地流式浮窗 |
-| [plugins/pf-vector-atlas](plugins/pf-vector-atlas) | `pf-vector-atlas` | `4.2.0` | **多维向量图谱与综述写作取证台**：跨课题可配置 2D/3D 双层去偏谱嵌入图谱、理论关系看板、综述写作取证工作台（快捷键 `W`）、APA 7 题录核对与方法学验证脚本 |
+| [plugins/pf-vector-atlas](plugins/pf-vector-atlas) | `pf-vector-atlas` | `4.3.0` | **多维向量图谱与综述写作取证台**：跨课题可配置 2D/3D 双层去偏谱嵌入图谱（3D 安全区居中与自由平移）、理论关系看板、综述写作取证工作台（快捷键 `W`，含 PDF 原页荧光高光 + 双语译文/精读笔记三端持久联动高亮）、APA 7 题录核对与方法学验证脚本 |
 
 ---
 

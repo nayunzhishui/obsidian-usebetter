@@ -186,6 +186,502 @@ function getClaimSectionKey(claimId) {
   return String(claimId).trim().split("-")[0] || "";
 }
 
+// ============================================================================
+// 三端引证高亮联动引擎（PDF 原页文本层高光 + 对照译文持久高亮 + 精读笔记持久高亮）
+// ============================================================================
+
+function pfvaNormalizePdfMatchText(raw) {
+  return String(raw || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\u00ad/g, "")
+    .replace(/[\u200b\ufeff]/g, "")
+    .replace(/\ufb00/g, "ff")
+    .replace(/\ufb01/g, "fi")
+    .replace(/\ufb02/g, "fl")
+    .replace(/\ufb03/g, "ffi")
+    .replace(/\ufb04/g, "ffl")
+    .replace(/([A-Za-z])-\s+([a-z])/g, "$1$2")
+    .replace(/[‘’`]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[^A-Za-z0-9]+/g, " ")
+    .toLowerCase()
+    .trim();
+}
+
+function pfvaIsEnglishEvidenceText(txt) {
+  const clean = String(txt || "").replace(/<[^>]+>/g, " ").trim();
+  if (clean.length < 18) return false;
+  const latin = (clean.match(/[A-Za-z]/g) || []).length;
+  const cjk = (clean.match(/[\u4e00-\u9fff]/g) || []).length;
+  return latin >= 16 && latin > cjk * 1.5;
+}
+
+function pfvaExtractSpansByClass(text, citeClass) {
+  const out = [];
+  if (!text) return out;
+  const re = citeClass
+    ? new RegExp(`<span[^>]*class=["'][^"']*\\b${citeClass}\\b[^"']*["'][^>]*>([\\s\\S]*?)<\\/span>`, "gi")
+    : /<span[^>]*class=["'][^"']*\bcite-[a-z-]+\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/gi;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const inner = String(m[1] || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    if (inner) out.push(inner);
+  }
+  return out;
+}
+
+async function pfvaExtractEvidenceQuotesForPdf(app, lit, citeClass, pageNum, anchor, claimNote) {
+  const quotesByPage = new Map();
+  const genericQuotes = [];
+  const addPageQuote = (pg, q) => {
+    if (!q || !pfvaIsEnglishEvidenceText(q)) return;
+    const p = Number(pg);
+    if (Number.isFinite(p) && p > 0) {
+      if (!quotesByPage.has(p)) quotesByPage.set(p, []);
+      const arr = quotesByPage.get(p);
+      if (!arr.includes(q)) arr.push(q);
+    } else if (!genericQuotes.includes(q)) {
+      genericQuotes.push(q);
+    }
+  };
+
+  const targetPage = pageNum != null ? parseInt(String(pageNum).match(/\d+/)?.[0] || "", 10) : NaN;
+  const cleanTrans = lit && lit.transPath ? String(lit.transPath).replace(/\\/g, "/") : "";
+  const cleanNote = lit && lit.path ? String(lit.path).replace(/\\/g, "/") : "";
+  let matchedSource = "";
+
+  // 1. 优先从对照译文 (.translations.md) 按 ## Page X 切段提取精确分色引文英文原句
+  if (cleanTrans && app && app.vault) {
+    const tf = app.vault.getAbstractFileByPath(cleanTrans);
+    if (tf) {
+      try {
+        const raw = await app.vault.cachedRead(tf);
+        const pageChunks = [];
+        const pageRe = /^##\s*Page\s+(\d+)\b.*$/gim;
+        const hits = [];
+        let pm;
+        while ((pm = pageRe.exec(raw)) !== null) {
+          hits.push({ page: parseInt(pm[1], 10), idx: pm.index });
+        }
+        if (hits.length > 0) {
+          for (let i = 0; i < hits.length; i++) {
+            const start = hits[i].idx;
+            const end = i + 1 < hits.length ? hits[i + 1].idx : raw.length;
+            pageChunks.push({ page: hits[i].page, body: raw.slice(start, end) });
+          }
+        } else {
+          pageChunks.push({ page: Number.isFinite(targetPage) ? targetPage : 1, body: raw });
+        }
+
+        // 1a) 当前小节精确 citeClass
+        if (citeClass) {
+          for (const ch of pageChunks) {
+            for (const q of pfvaExtractSpansByClass(ch.body, citeClass)) {
+              addPageQuote(ch.page, q);
+            }
+          }
+          if (quotesByPage.size > 0 || genericQuotes.length > 0) {
+            matchedSource = `译文 .${citeClass}`;
+          }
+        }
+
+        // 1b) 若目标页无精确 citeClass，回退该页任意 cite-* 英文引文
+        if (Number.isFinite(targetPage) && !quotesByPage.has(targetPage)) {
+          const targetChunk = pageChunks.find((c) => c.page === targetPage);
+          if (targetChunk) {
+            for (const q of pfvaExtractSpansByClass(targetChunk.body, null)) {
+              addPageQuote(targetChunk.page, q);
+            }
+            if (quotesByPage.has(targetPage) && !matchedSource) {
+              matchedSource = `译文第 ${targetPage} 页引证`;
+            }
+          }
+        }
+
+        // 1c) 若仍为空，回退全译文任意 cite-* 英文引文
+        if (quotesByPage.size === 0 && genericQuotes.length === 0) {
+          for (const ch of pageChunks) {
+            for (const q of pfvaExtractSpansByClass(ch.body, null)) {
+              addPageQuote(ch.page, q);
+            }
+          }
+          if (quotesByPage.size > 0) matchedSource = "译文引证";
+        }
+      } catch (_) {
+        // ignore read failure
+      }
+    }
+  }
+
+  // 2. 回退从精读笔记 (^anchor / citeClass 附近) 提取英文原句引号
+  if (quotesByPage.size === 0 && genericQuotes.length === 0 && cleanNote && app && app.vault) {
+    const nf = app.vault.getAbstractFileByPath(cleanNote);
+    if (nf) {
+      try {
+        const rawNote = await app.vault.cachedRead(nf);
+        const lines = rawNote.split(/\r?\n/);
+        let focusBlock = rawNote;
+        if (anchor) {
+          const cleanAnc = String(anchor).replace(/^\^/, "").trim();
+          const idx = lines.findIndex((ln) => ln.includes(`^${cleanAnc}`));
+          if (idx >= 0) {
+            focusBlock = lines.slice(Math.max(0, idx - 4), Math.min(lines.length, idx + 5)).join("\n");
+          }
+        }
+        const quotedRe = /["“]([A-Za-z][^"”\n]{18,320})["”]/g;
+        let qm;
+        while ((qm = quotedRe.exec(focusBlock)) !== null) {
+          addPageQuote(Number.isFinite(targetPage) ? targetPage : null, qm[1]);
+        }
+        if (quotesByPage.size > 0 || genericQuotes.length > 0) {
+          matchedSource = "精读笔记原句";
+        }
+      } catch (_) {
+        // ignore
+      }
+    }
+  }
+
+  // 3. 若 claimNote 含较长英文短语，作兜底补充
+  if (quotesByPage.size === 0 && genericQuotes.length === 0 && claimNote) {
+    const enRuns = String(claimNote).match(/[A-Za-z][A-Za-z0-9\s\-',;]{16,}/g) || [];
+    for (const run of enRuns.slice(0, 3)) {
+      addPageQuote(Number.isFinite(targetPage) ? targetPage : null, run.trim());
+    }
+    if (quotesByPage.size > 0 || genericQuotes.length > 0) {
+      matchedSource = "引证短语";
+    }
+  }
+
+  let resolvedPage = Number.isFinite(targetPage) && targetPage > 0 ? targetPage : null;
+  if (!resolvedPage && quotesByPage.size > 0) {
+    resolvedPage = Array.from(quotesByPage.keys()).sort((a, b) => a - b)[0];
+  }
+  if (resolvedPage && !quotesByPage.has(resolvedPage) && quotesByPage.size > 0 && !genericQuotes.length) {
+    // 仍以用户指定页码为主，同时把其它页引句放入通用备选以防页码偏移 ±1
+    for (const [pg, arr] of quotesByPage.entries()) {
+      if (Math.abs(pg - resolvedPage) <= 1) {
+        for (const q of arr) {
+          if (!genericQuotes.includes(q)) genericQuotes.push(q);
+        }
+      }
+    }
+  }
+
+  return { quotesByPage, genericQuotes, resolvedPage, matchedSource };
+}
+
+function pfvaMatchQuoteSpansOnPdfPage(pageEl, quotes) {
+  const textLayer = pageEl && pageEl.querySelector(".textLayer");
+  if (!textLayer || !quotes || !quotes.length) return [];
+  const allSpans = Array.from(textLayer.querySelectorAll("span")).filter(
+    (sp) => !sp.classList.contains("markedContent") && sp.childElementCount === 0
+  );
+  if (!allSpans.length) return [];
+
+  let joined = "";
+  const spanMap = [];
+  for (const sp of allSpans) {
+    const norm = pfvaNormalizePdfMatchText(sp.textContent || "");
+    if (!norm) continue;
+    const start = joined.length ? joined.length + 1 : 0;
+    joined = joined.length ? `${joined} ${norm}` : norm;
+    spanMap.push({ el: sp, start, end: joined.length });
+  }
+  if (!joined) return [];
+
+  const matchedRanges = [];
+  const tryRecordMatch = (needle) => {
+    if (!needle || needle.length < 14) return false;
+    const idx = joined.indexOf(needle);
+    if (idx >= 0) {
+      matchedRanges.push([idx, idx + needle.length]);
+      return true;
+    }
+    return false;
+  };
+
+  for (const rawQ of quotes) {
+    const fullNorm = pfvaNormalizePdfMatchText(rawQ);
+    if (!fullNorm || fullNorm.length < 14) continue;
+    if (tryRecordMatch(fullNorm)) continue;
+
+    // 逐句匹配（应对 PDF 页眉/页脚/双栏跨行截断）
+    const sentences = String(rawQ)
+      .split(/(?<=[.!?;])\s+/)
+      .map((s) => pfvaNormalizePdfMatchText(s))
+      .filter((s) => s.length >= 16);
+
+    let anySentMatched = false;
+    for (const sent of sentences) {
+      if (tryRecordMatch(sent)) {
+        anySentMatched = true;
+        continue;
+      }
+      // 长句再按词窗滑动匹配（32~48 字符窗口），自动跨过单个断词/脚注号
+      const words = sent.split(" ").filter(Boolean);
+      if (words.length >= 6) {
+        const winWords = Math.min(7, Math.max(5, Math.floor(words.length / 2)));
+        for (let wi = 0; wi <= words.length - winWords; wi += 3) {
+          const chunk = words.slice(wi, wi + winWords).join(" ");
+          if (chunk.length >= 22 && tryRecordMatch(chunk)) {
+            anySentMatched = true;
+          }
+        }
+      }
+    }
+
+    if (!anySentMatched && fullNorm.length >= 26) {
+      const words = fullNorm.split(" ").filter(Boolean);
+      if (words.length >= 5) {
+        for (let wi = 0; wi <= words.length - 5; wi += 3) {
+          const chunk = words.slice(wi, wi + 5).join(" ");
+          if (chunk.length >= 20) tryRecordMatch(chunk);
+        }
+      }
+    }
+  }
+
+  if (!matchedRanges.length) return [];
+
+  // 合并重叠区间，返回命中的 DOM span 集合
+  matchedRanges.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const r of matchedRanges) {
+    const last = merged[merged.length - 1];
+    if (last && r[0] <= last[1] + 6) {
+      last[1] = Math.max(last[1], r[1]);
+    } else {
+      merged.push([r[0], r[1]]);
+    }
+  }
+
+  const hitSpans = [];
+  for (const item of spanMap) {
+    for (const [s, e] of merged) {
+      if (item.end > s && item.start < e) {
+        hitSpans.push(item.el);
+        break;
+      }
+    }
+  }
+  return hitSpans;
+}
+
+function pfvaRenderPdfHighlightOnPage(pageEl, hitSpans, badgeLabel) {
+  const existing = pageEl.querySelector(".pfva-pdf-hl-layer");
+  if (existing) existing.remove();
+  if (!hitSpans || !hitSpans.length) return null;
+
+  const pageRect = pageEl.getBoundingClientRect();
+  if (pageRect.width < 20 || pageRect.height < 20) return null;
+
+  const rawRects = [];
+  for (const sp of hitSpans) {
+    const r = sp.getBoundingClientRect();
+    if (r.width < 1 || r.height < 2) continue;
+    rawRects.push({
+      left: r.left - pageRect.left,
+      top: r.top - pageRect.top,
+      right: r.right - pageRect.left,
+      bottom: r.bottom - pageRect.top,
+      height: r.height,
+    });
+  }
+  if (!rawRects.length) return null;
+
+  // 合并同一行的相邻高亮碎片，形成平滑连贯的荧光笔条带
+  rawRects.sort((a, b) => a.top - b.top || a.left - b.left);
+  const lineBars = [];
+  for (const r of rawRects) {
+    const prev = lineBars[lineBars.length - 1];
+    if (
+      prev &&
+      Math.abs(r.top - prev.top) <= Math.max(5, prev.height * 0.5) &&
+      r.left <= prev.right + 28
+    ) {
+      prev.left = Math.min(prev.left, r.left);
+      prev.top = Math.min(prev.top, r.top);
+      prev.right = Math.max(prev.right, r.right);
+      prev.bottom = Math.max(prev.bottom, r.bottom);
+      prev.height = Math.max(prev.height, prev.bottom - prev.top);
+    } else {
+      lineBars.push({ ...r });
+    }
+  }
+
+  const doc = pageEl.ownerDocument || document;
+  const layer = doc.createElement("div");
+  layer.className = "pfva-pdf-hl-layer";
+
+  let firstBarEl = null;
+  lineBars.forEach((b, idx) => {
+    const bar = doc.createElement("div");
+    bar.className = "pfva-pdf-hl-rect" + (idx === 0 ? " is-first" : "");
+    bar.style.left = `${Math.max(0, b.left - 2)}px`;
+    bar.style.top = `${Math.max(0, b.top - 1)}px`;
+    bar.style.width = `${Math.max(8, b.right - b.left + 4)}px`;
+    bar.style.height = `${Math.max(10, b.bottom - b.top + 2)}px`;
+    layer.appendChild(bar);
+    if (idx === 0) firstBarEl = bar;
+  });
+
+  if (firstBarEl && badgeLabel) {
+    const badge = doc.createElement("div");
+    badge.className = "pfva-pdf-hl-badge";
+    const lbl = doc.createElement("span");
+    lbl.textContent = badgeLabel;
+    const clsBtn = doc.createElement("button");
+    clsBtn.type = "button";
+    clsBtn.className = "pfva-pdf-hl-close";
+    clsBtn.textContent = "×";
+    clsBtn.title = "清除当前 PDF 引证高光";
+    clsBtn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      layer.remove();
+    });
+    badge.append(lbl, clsBtn);
+    const firstBar = lineBars[0];
+    badge.style.left = `${Math.max(4, firstBar.left)}px`;
+    badge.style.top = `${Math.max(4, firstBar.top - 22)}px`;
+    layer.appendChild(badge);
+  }
+
+  pageEl.appendChild(layer);
+  return firstBarEl;
+}
+
+function pfvaHighlightQuotesInPdfLeaf(pdfLeaf, targetPage, extracted, badgeLabel) {
+  if (!pdfLeaf || !pdfLeaf.view || !pdfLeaf.view.containerEl) return;
+  const container = pdfLeaf.view.containerEl;
+
+  // 清理旧的观察器与旧高光层
+  if (pdfLeaf._pfvaPdfHlCleanup) {
+    try {
+      pdfLeaf._pfvaPdfHlCleanup();
+    } catch (_) {}
+    pdfLeaf._pfvaPdfHlCleanup = null;
+  }
+  container.querySelectorAll(".pfva-pdf-hl-layer").forEach((el) => el.remove());
+
+  const { quotesByPage, genericQuotes, resolvedPage } = extracted || {};
+  const focusPage = targetPage || resolvedPage || 1;
+  const hasAnyQuotes =
+    (quotesByPage && quotesByPage.size > 0) || (genericQuotes && genericQuotes.length > 0);
+  if (!hasAnyQuotes) return;
+
+  let scrolledToTarget = false;
+  let debounceTimer = null;
+
+  const paintAllVisiblePages = () => {
+    const pages = Array.from(container.querySelectorAll(".page[data-page-number]"));
+    let hitTarget = false;
+    for (const pageEl of pages) {
+      const pNum = parseInt(pageEl.getAttribute("data-page-number") || "0", 10);
+      if (!pNum) continue;
+      const pageQuotes =
+        (quotesByPage && quotesByPage.get(pNum)) ||
+        (pNum === focusPage && genericQuotes && genericQuotes.length ? genericQuotes : null);
+      if (!pageQuotes || !pageQuotes.length) continue;
+
+      const hitSpans = pfvaMatchQuoteSpansOnPdfPage(pageEl, pageQuotes);
+      if (hitSpans.length > 0) {
+        const lbl = `${badgeLabel || "引证出处"} · p.${pNum}`;
+        const firstBar = pfvaRenderPdfHighlightOnPage(pageEl, hitSpans, lbl);
+        if (pNum === focusPage) {
+          hitTarget = true;
+          if (!scrolledToTarget && firstBar && typeof firstBar.scrollIntoView === "function") {
+            scrolledToTarget = true;
+            setTimeout(() => {
+              try {
+                firstBar.scrollIntoView({ behavior: "smooth", block: "center" });
+              } catch (_) {}
+            }, 60);
+          }
+        }
+      }
+    }
+    return hitTarget;
+  };
+
+  // 立即尝试 + 多档退避重试 + MutationObserver 监听 PDF.js 懒渲染 textLayer
+  paintAllVisiblePages();
+  const timers = [180, 480, 950, 1800, 3200].map((ms) =>
+    setTimeout(() => paintAllVisiblePages(), ms)
+  );
+
+  const observer = new MutationObserver(() => {
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      debounceTimer = null;
+      paintAllVisiblePages();
+    }, 180);
+  });
+  observer.observe(container, { childList: true, subtree: true });
+
+  // 18 秒后断开观察器，保留已渲染的持久高光（避免长驻性能开销）
+  const stopObsTimer = setTimeout(() => observer.disconnect(), 18000);
+
+  pdfLeaf._pfvaPdfHlCleanup = () => {
+    timers.forEach((t) => clearTimeout(t));
+    if (debounceTimer) clearTimeout(debounceTimer);
+    clearTimeout(stopObsTimer);
+    observer.disconnect();
+  };
+}
+
+function pfvaApplyMarkdownBlockFallbackHighlight(containerEl, fallbackAnchor, fallbackSnippet, shouldScrollDom) {
+  if (!containerEl) return false;
+  containerEl.querySelectorAll(".pfva-block-hl-active").forEach((el) => el.removeClass("pfva-block-hl-active"));
+
+  let targetEl = null;
+  if (fallbackAnchor) {
+    const cleanAnc = String(fallbackAnchor).replace(/^\^/, "").trim();
+    if (cleanAnc) {
+      targetEl = containerEl.querySelector(`[data-block-id="${cleanAnc}"]`);
+    }
+  }
+
+  const cleanNeedle = String(fallbackSnippet || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\*\*|__|`|\[|\]|\^[\w-]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!targetEl && cleanNeedle.length >= 6) {
+    const keyPart = cleanNeedle.slice(0, Math.min(28, cleanNeedle.length)).toLowerCase();
+    const candidates = Array.from(
+      containerEl.querySelectorAll(
+        ".markdown-preview-view p, .markdown-preview-view li, .markdown-preview-view blockquote, .markdown-preview-view h2, .markdown-preview-view h3, .cm-line"
+      )
+    );
+    for (const el of candidates) {
+      const txt = (el.textContent || "").replace(/\s+/g, " ").toLowerCase();
+      if (txt.includes(keyPart)) {
+        targetEl = el;
+        break;
+      }
+    }
+  }
+
+  if (!targetEl) return false;
+
+  // 若落在折叠 <details> 中，自动展开
+  let anc = targetEl.closest("details");
+  while (anc && containerEl.contains(anc)) {
+    anc.open = true;
+    anc.setAttribute("open", "open");
+    anc = anc.parentElement ? anc.parentElement.closest("details") : null;
+  }
+
+  targetEl.addClass("pfva-block-hl-active");
+  if (shouldScrollDom && typeof targetEl.scrollIntoView === "function") {
+    targetEl.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  return true;
+}
+
 const FILTER_PLAIN_GUIDE = {
   backbone: "只保留经不相交双端构念签名核验或特异度最高的主干关系线，隐去零散共现线；鼠标悬停任意节点时自动亮出其完整一阶关系网。",
   all: "把全库所有显式关系线与高频实证共现细线全部画出来，适合观察整体网状稠密度。",
@@ -4498,10 +4994,15 @@ class PfVectorAtlasView extends ItemView {
           this.openLitTransThenNote(lit, claimSec, ev.anchor || "", ev.page || null);
         });
         if (lit.pdfPath && lit.transPath) {
-          const pdfMini = miniBar.createEl("button", { cls: "pfva-mini-btn", text: "原PDF ↗" });
+          const pdfMini = miniBar.createEl("button", {
+            cls: "pfva-mini-btn",
+            text: `PDF${ev.page ? `#p${ev.page}` : ""} 高亮 ↗`,
+            attr: { title: "直达原 PDF 对应页码并在文本层荧光高光填充具体引证出处" },
+          });
           pdfMini.addEventListener("click", (evClick) => {
             evClick.stopPropagation();
-            this.openVaultLinkWithSubpath(lit.pdfPath, ev.page ? `page=${ev.page}` : "");
+            const claimSec = getClaimSectionKey(ev.claim) || this.state.subsection;
+            this.openPdfWithEvidenceHighlight(lit, claimSec, ev.anchor || "", ev.page || null, ev.note || "");
           });
         }
         if (lit.apaParen) {
@@ -4663,11 +5164,12 @@ class PfVectorAtlasView extends ItemView {
       if (node.pdfPath) {
         const pdfBtn = actBar.createEl("button", {
           cls: "pfva-btn",
-          text: "原PDF ↗",
+          text: "原PDF高亮 ↗",
+          attr: { title: "打开原 PDF 对应页码，并自动荧光高光填充本节引用的英文原文出处" },
         });
         pdfBtn.addEventListener("click", () => {
           const meta = this.getBestSecMetaForLit(node, curSec);
-          this.openVaultLinkWithSubpath(node.pdfPath, meta.firstPage ? `page=${meta.firstPage}` : "");
+          this.openPdfWithEvidenceHighlight(node, curSec, meta.firstAnchor || "", meta.firstPage || null, "");
         });
       }
       if (node.apaRef) {
@@ -6852,13 +7354,27 @@ class PfVectorAtlasView extends ItemView {
     return this.rightAuxLeaf;
   }
 
-  expandDetailsAndFlashSpans(containerEl, citeClass, shouldScrollDom) {
+  expandDetailsAndFlashSpans(containerEl, citeClass, shouldScrollDom, fallbackAnchor = "", fallbackSnippet = "") {
     if (!containerEl) return false;
+    containerEl
+      .querySelectorAll(".pfva-cite-active, .pfva-block-hl-active")
+      .forEach((el) => {
+        el.removeClass("pfva-cite-active");
+        el.removeClass("pfva-block-hl-active");
+      });
+
     let spans = citeClass ? Array.from(containerEl.querySelectorAll(`span.${citeClass}`)) : [];
     if (!spans.length) {
       spans = Array.from(containerEl.querySelectorAll('span[class^="cite-"], span[class*=" cite-"]'));
     }
-    if (!spans.length) return false;
+    if (!spans.length) {
+      return pfvaApplyMarkdownBlockFallbackHighlight(
+        containerEl,
+        fallbackAnchor,
+        fallbackSnippet,
+        shouldScrollDom
+      );
+    }
 
     for (const sp of spans) {
       // 1) 展开包含高亮 span 的所有祖先 <details>
@@ -6896,6 +7412,7 @@ class PfVectorAtlasView extends ItemView {
         }
       }
 
+      sp.addClass("pfva-cite-active");
       sp.removeClass("pfva-cite-flash");
       void sp.offsetWidth;
       sp.addClass("pfva-cite-flash");
@@ -7001,11 +7518,15 @@ class PfVectorAtlasView extends ItemView {
         // ignore transient CM6 viewport sync errors
       }
       const rootDom = view.contentEl || view.containerEl;
+      const fallbackSnippet = lines[targetLine] || "";
       setTimeout(() => {
-        if (!this.expandDetailsAndFlashSpans(rootDom, citeClass, false)) {
-          setTimeout(() => this.expandDetailsAndFlashSpans(rootDom, citeClass, false), 180);
+        if (!this.expandDetailsAndFlashSpans(rootDom, citeClass, false, fallbackAnchor, fallbackSnippet)) {
+          setTimeout(
+            () => this.expandDetailsAndFlashSpans(rootDom, citeClass, false, fallbackAnchor, fallbackSnippet),
+            200
+          );
         }
-      }, 100);
+      }, 110);
       return true;
     }
 
@@ -7018,17 +7539,21 @@ class PfVectorAtlasView extends ItemView {
         // ignore preview scroll init error
       }
       const pRoot = view.previewMode.containerEl || view.contentEl;
+      const fallbackSnippet = lines[targetLine] || "";
       setTimeout(() => {
-        const hit = this.expandDetailsAndFlashSpans(pRoot, citeClass, true);
-        if (!hit && matchedCiteMode) {
+        const hit = this.expandDetailsAndFlashSpans(pRoot, citeClass, true, fallbackAnchor, fallbackSnippet);
+        if (!hit) {
           setTimeout(() => {
             if (typeof view.previewMode.applyScroll === "function") {
               view.previewMode.applyScroll(Math.max(0, targetLine - 2));
             }
-            setTimeout(() => this.expandDetailsAndFlashSpans(pRoot, citeClass, true), 110);
-          }, 150);
+            setTimeout(
+              () => this.expandDetailsAndFlashSpans(pRoot, citeClass, true, fallbackAnchor, fallbackSnippet),
+              120
+            );
+          }, 160);
         }
-      }, 125);
+      }, 130);
       return true;
     }
 
@@ -7077,11 +7602,26 @@ class PfVectorAtlasView extends ItemView {
     } else if (pdfFile) {
       const isPdfBin = cleanPdf.toLowerCase().endsWith(".pdf");
       if (isPdfBin) {
+        const extracted = await pfvaExtractEvidenceQuotesForPdf(
+          this.app,
+          lit,
+          citeClass,
+          pageNum,
+          anchor,
+          ""
+        );
+        const effPage = pageNum || extracted.resolvedPage;
         await transLeaf.openFile(pdfFile, {
           active: false,
-          eState: pageNum ? { subpath: `#page=${pageNum}` } : undefined,
+          eState: effPage ? { subpath: `#page=${effPage}` } : undefined,
         });
-        new Notice(`该篇暂无对照译文，已在第1标签代开原PDF${pageNum ? ` (第${pageNum}页)` : ""}`);
+        pfvaHighlightQuotesInPdfLeaf(
+          transLeaf,
+          effPage,
+          extracted,
+          sec ? `§${sec} 引证出处` : "引证出处"
+        );
+        new Notice(`该篇暂无对照译文，已在第1标签代开原PDF并高亮引证${effPage ? ` (第${effPage}页)` : ""}`);
       } else {
         await transLeaf.openFile(pdfFile, { active: false });
         slot1MarkdownFile = pdfFile;
@@ -7120,6 +7660,93 @@ class PfVectorAtlasView extends ItemView {
     if (slot1MarkdownFile && targetActiveLeaf === transLeaf) {
       await this.scrollLeafToCiteHighlight(transLeaf, slot1MarkdownFile, citeClass, anchor, pageNum);
     }
+
+    // 4. 若该篇原 PDF 已在右侧或工作区打开，同步为其补刷本节引证高光，实现译文/精读/PDF 三端联动
+    if (cleanPdf && cleanPdf.toLowerCase().endsWith(".pdf")) {
+      const openPdfLeaf = workspace
+        .getLeavesOfType("pdf")
+        .find((lf) => lf.view && lf.view.file && lf.view.file.path.replace(/\\/g, "/") === cleanPdf);
+      if (openPdfLeaf) {
+        const extracted = await pfvaExtractEvidenceQuotesForPdf(
+          this.app,
+          lit,
+          citeClass,
+          pageNum,
+          anchor,
+          ""
+        );
+        const effPage = pageNum || extracted.resolvedPage;
+        pfvaHighlightQuotesInPdfLeaf(
+          openPdfLeaf,
+          effPage,
+          extracted,
+          sec ? `§${sec} 引证出处` : "引证出处"
+        );
+      }
+    }
+  }
+
+  async openPdfWithEvidenceHighlight(lit, secKey, fallbackAnchor = "", fallbackPage = null, claimNote = "") {
+    if (!lit || !lit.pdfPath || !this.app || !this.app.vault || !this.app.workspace) return;
+    const workspace = this.app.workspace;
+    const sec =
+      secKey && secKey !== "all"
+        ? String(secKey).trim()
+        : this.state && this.state.subsection && this.state.subsection !== "all"
+        ? this.state.subsection
+        : this.state && this.state.secFilter && this.state.secFilter !== "all"
+        ? this.state.secFilter
+        : "";
+    const citeClass = getCiteClassForSection(sec);
+    const meta =
+      typeof this.getBestSecMetaForLit === "function"
+        ? this.getBestSecMetaForLit(lit, sec)
+        : { claims: [], firstAnchor: "", firstPage: null };
+    const anchor = fallbackAnchor || meta.firstAnchor || "";
+    const rawPage = fallbackPage != null ? fallbackPage : meta.firstPage;
+
+    const extracted = await pfvaExtractEvidenceQuotesForPdf(
+      this.app,
+      lit,
+      citeClass,
+      rawPage,
+      anchor,
+      claimNote
+    );
+    const effPage = rawPage || extracted.resolvedPage;
+    const cleanPdf = String(lit.pdfPath).replace(/\\/g, "/");
+    const pdfFile = this.app.vault.getAbstractFileByPath(cleanPdf);
+
+    this._suppressFollowUntil = Date.now() + 1200;
+    let pdfLeaf = workspace
+      .getLeavesOfType("pdf")
+      .find((lf) => lf.view && lf.view.file && lf.view.file.path.replace(/\\/g, "/") === cleanPdf);
+    if (!pdfLeaf) {
+      pdfLeaf = this.ensureRightAuxLeaf();
+    }
+
+    if (pdfFile && pdfLeaf) {
+      await pdfLeaf.openFile(pdfFile, {
+        active: false,
+        eState: effPage ? { subpath: `#page=${effPage}` } : undefined,
+      });
+      workspace.setActiveLeaf(pdfLeaf, { focus: false });
+      if (typeof workspace.revealLeaf === "function") workspace.revealLeaf(pdfLeaf);
+
+      const badgeLabel = sec ? `§${sec} 引证出处` : "引证出处";
+      pfvaHighlightQuotesInPdfLeaf(pdfLeaf, effPage, extracted, badgeLabel);
+
+      const qCount =
+        (extracted.quotesByPage.get(effPage) || []).length || extracted.genericQuotes.length;
+      if (qCount > 0) {
+        new Notice(`已定位 PDF 第 ${effPage || 1} 页，并高光填充 ${qCount} 处引证原文（来源：${extracted.matchedSource || "译文引证"}）。`);
+      } else {
+        new Notice(`已定位 PDF 第 ${effPage || 1} 页（该页尚未检测到可匹配的英文引证原句）。`);
+      }
+      return;
+    }
+
+    await this.openVaultLinkWithSubpath(lit.pdfPath, effPage ? `page=${effPage}` : "");
   }
 
   async openVaultNote(relPath) {
@@ -8439,11 +9066,14 @@ class PfVectorAtlasView extends ItemView {
           if (lit.pdfPath) {
             const pdfBtn = actBtns.createEl("button", {
               cls: "pfva-mini-btn",
-              text: `PDF${page ? `#p${page}` : ""} ↗`,
+              text: `PDF${page ? `#p${page}` : ""} 高亮 ↗`,
+              attr: { title: "打开原 PDF 对应页码并在文本层荧光高光填充本句引用的英文出处" },
             });
             pdfBtn.addEventListener("click", (ev) => {
               ev.stopPropagation();
-              this.openVaultLinkWithSubpath(lit.pdfPath, page ? `page=${page}` : "");
+              parent.querySelectorAll(".pfva-mount-lit-card").forEach((el) => el.removeClass("is-just-opened"));
+              row.addClass("is-just-opened");
+              this.openPdfWithEvidenceHighlight(lit, secEnt.key, anchor, page, claimNote || "");
             });
           }
 
@@ -11533,13 +12163,27 @@ class PfTheoryBoardView extends FileView {
     return this.rightAuxLeaf;
   }
 
-  expandDetailsAndFlashSpans(containerEl, citeClass, shouldScrollDom) {
+  expandDetailsAndFlashSpans(containerEl, citeClass, shouldScrollDom, fallbackAnchor = "", fallbackSnippet = "") {
     if (!containerEl) return false;
+    containerEl
+      .querySelectorAll(".pfva-cite-active, .pfva-block-hl-active")
+      .forEach((el) => {
+        el.removeClass("pfva-cite-active");
+        el.removeClass("pfva-block-hl-active");
+      });
+
     let spans = citeClass ? Array.from(containerEl.querySelectorAll(`span.${citeClass}`)) : [];
     if (!spans.length) {
       spans = Array.from(containerEl.querySelectorAll('span[class^="cite-"], span[class*=" cite-"]'));
     }
-    if (!spans.length) return false;
+    if (!spans.length) {
+      return pfvaApplyMarkdownBlockFallbackHighlight(
+        containerEl,
+        fallbackAnchor,
+        fallbackSnippet,
+        shouldScrollDom
+      );
+    }
 
     for (const sp of spans) {
       // 1) 展开包含高亮 span 的所有祖先 <details>
@@ -11577,6 +12221,7 @@ class PfTheoryBoardView extends FileView {
         }
       }
 
+      sp.addClass("pfva-cite-active");
       sp.removeClass("pfva-cite-flash");
       void sp.offsetWidth;
       sp.addClass("pfva-cite-flash");
@@ -11682,11 +12327,15 @@ class PfTheoryBoardView extends FileView {
         // ignore transient CM6 viewport sync errors
       }
       const rootDom = view.contentEl || view.containerEl;
+      const fallbackSnippet = lines[targetLine] || "";
       setTimeout(() => {
-        if (!this.expandDetailsAndFlashSpans(rootDom, citeClass, false)) {
-          setTimeout(() => this.expandDetailsAndFlashSpans(rootDom, citeClass, false), 180);
+        if (!this.expandDetailsAndFlashSpans(rootDom, citeClass, false, fallbackAnchor, fallbackSnippet)) {
+          setTimeout(
+            () => this.expandDetailsAndFlashSpans(rootDom, citeClass, false, fallbackAnchor, fallbackSnippet),
+            200
+          );
         }
-      }, 100);
+      }, 110);
       return true;
     }
 
@@ -11699,17 +12348,21 @@ class PfTheoryBoardView extends FileView {
         // ignore preview scroll init error
       }
       const pRoot = view.previewMode.containerEl || view.contentEl;
+      const fallbackSnippet = lines[targetLine] || "";
       setTimeout(() => {
-        const hit = this.expandDetailsAndFlashSpans(pRoot, citeClass, true);
-        if (!hit && matchedCiteMode) {
+        const hit = this.expandDetailsAndFlashSpans(pRoot, citeClass, true, fallbackAnchor, fallbackSnippet);
+        if (!hit) {
           setTimeout(() => {
             if (typeof view.previewMode.applyScroll === "function") {
               view.previewMode.applyScroll(Math.max(0, targetLine - 2));
             }
-            setTimeout(() => this.expandDetailsAndFlashSpans(pRoot, citeClass, true), 110);
-          }, 150);
+            setTimeout(
+              () => this.expandDetailsAndFlashSpans(pRoot, citeClass, true, fallbackAnchor, fallbackSnippet),
+              120
+            );
+          }, 160);
         }
-      }, 125);
+      }, 130);
       return true;
     }
 
@@ -11758,11 +12411,26 @@ class PfTheoryBoardView extends FileView {
     } else if (pdfFile) {
       const isPdfBin = cleanPdf.toLowerCase().endsWith(".pdf");
       if (isPdfBin) {
+        const extracted = await pfvaExtractEvidenceQuotesForPdf(
+          this.app,
+          lit,
+          citeClass,
+          pageNum,
+          anchor,
+          ""
+        );
+        const effPage = pageNum || extracted.resolvedPage;
         await transLeaf.openFile(pdfFile, {
           active: false,
-          eState: pageNum ? { subpath: `#page=${pageNum}` } : undefined,
+          eState: effPage ? { subpath: `#page=${effPage}` } : undefined,
         });
-        new Notice(`该篇暂无对照译文，已在第1标签代开原PDF${pageNum ? ` (第${pageNum}页)` : ""}`);
+        pfvaHighlightQuotesInPdfLeaf(
+          transLeaf,
+          effPage,
+          extracted,
+          sec ? `§${sec} 引证出处` : "引证出处"
+        );
+        new Notice(`该篇暂无对照译文，已在第1标签代开原PDF并高亮引证${effPage ? ` (第${effPage}页)` : ""}`);
       } else {
         await transLeaf.openFile(pdfFile, { active: false });
         slot1MarkdownFile = pdfFile;
@@ -11801,6 +12469,93 @@ class PfTheoryBoardView extends FileView {
     if (slot1MarkdownFile && targetActiveLeaf === transLeaf) {
       await this.scrollLeafToCiteHighlight(transLeaf, slot1MarkdownFile, citeClass, anchor, pageNum);
     }
+
+    // 4. 若该篇原 PDF 已在右侧或工作区打开，同步为其补刷本节引证高光，实现译文/精读/PDF 三端联动
+    if (cleanPdf && cleanPdf.toLowerCase().endsWith(".pdf")) {
+      const openPdfLeaf = workspace
+        .getLeavesOfType("pdf")
+        .find((lf) => lf.view && lf.view.file && lf.view.file.path.replace(/\\/g, "/") === cleanPdf);
+      if (openPdfLeaf) {
+        const extracted = await pfvaExtractEvidenceQuotesForPdf(
+          this.app,
+          lit,
+          citeClass,
+          pageNum,
+          anchor,
+          ""
+        );
+        const effPage = pageNum || extracted.resolvedPage;
+        pfvaHighlightQuotesInPdfLeaf(
+          openPdfLeaf,
+          effPage,
+          extracted,
+          sec ? `§${sec} 引证出处` : "引证出处"
+        );
+      }
+    }
+  }
+
+  async openPdfWithEvidenceHighlight(lit, secKey, fallbackAnchor = "", fallbackPage = null, claimNote = "") {
+    if (!lit || !lit.pdfPath || !this.app || !this.app.vault || !this.app.workspace) return;
+    const workspace = this.app.workspace;
+    const sec =
+      secKey && secKey !== "all"
+        ? String(secKey).trim()
+        : this.state && this.state.subsection && this.state.subsection !== "all"
+        ? this.state.subsection
+        : this.state && this.state.secFilter && this.state.secFilter !== "all"
+        ? this.state.secFilter
+        : "";
+    const citeClass = getCiteClassForSection(sec);
+    const meta =
+      typeof this.getBestSecMetaForLit === "function"
+        ? this.getBestSecMetaForLit(lit, sec)
+        : { claims: [], firstAnchor: "", firstPage: null };
+    const anchor = fallbackAnchor || meta.firstAnchor || "";
+    const rawPage = fallbackPage != null ? fallbackPage : meta.firstPage;
+
+    const extracted = await pfvaExtractEvidenceQuotesForPdf(
+      this.app,
+      lit,
+      citeClass,
+      rawPage,
+      anchor,
+      claimNote
+    );
+    const effPage = rawPage || extracted.resolvedPage;
+    const cleanPdf = String(lit.pdfPath).replace(/\\/g, "/");
+    const pdfFile = this.app.vault.getAbstractFileByPath(cleanPdf);
+
+    this._suppressFollowUntil = Date.now() + 1200;
+    let pdfLeaf = workspace
+      .getLeavesOfType("pdf")
+      .find((lf) => lf.view && lf.view.file && lf.view.file.path.replace(/\\/g, "/") === cleanPdf);
+    if (!pdfLeaf) {
+      pdfLeaf = this.ensureRightAuxLeaf();
+    }
+
+    if (pdfFile && pdfLeaf) {
+      await pdfLeaf.openFile(pdfFile, {
+        active: false,
+        eState: effPage ? { subpath: `#page=${effPage}` } : undefined,
+      });
+      workspace.setActiveLeaf(pdfLeaf, { focus: false });
+      if (typeof workspace.revealLeaf === "function") workspace.revealLeaf(pdfLeaf);
+
+      const badgeLabel = sec ? `§${sec} 引证出处` : "引证出处";
+      pfvaHighlightQuotesInPdfLeaf(pdfLeaf, effPage, extracted, badgeLabel);
+
+      const qCount =
+        (extracted.quotesByPage.get(effPage) || []).length || extracted.genericQuotes.length;
+      if (qCount > 0) {
+        new Notice(`已定位 PDF 第 ${effPage || 1} 页，并高光填充 ${qCount} 处引证原文（来源：${extracted.matchedSource || "译文引证"}）。`);
+      } else {
+        new Notice(`已定位 PDF 第 ${effPage || 1} 页（该页尚未检测到可匹配的英文引证原句）。`);
+      }
+      return;
+    }
+
+    await this.openVaultLinkWithSubpath(lit.pdfPath, effPage ? `page=${effPage}` : "");
   }
 
   async openVaultNote(relPath) {
