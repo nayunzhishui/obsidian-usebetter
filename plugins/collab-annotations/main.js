@@ -34,22 +34,22 @@ __export(main_exports, {
   default: () => CollabAnnotationsPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian8 = require("obsidian");
+var import_obsidian10 = require("obsidian");
 
 // src/agent-runner.ts
-var import_obsidian = require("obsidian");
-var http = __toESM(require("node:http"));
-var https = __toESM(require("node:https"));
+var import_obsidian2 = require("obsidian");
+var http2 = __toESM(require("node:http"));
+var https2 = __toESM(require("node:https"));
 var import_node_child_process = require("node:child_process");
 
 // src/types.ts
 var DEFAULT_AGENT_SYSTEM_PROMPT = [
-  "\u4F60\u662F\u5D4C\u5165\u5728 Obsidian \u77E5\u8BC6\u5E93\u4E2D\u7684\u4E13\u4E1A\u5B66\u672F\u4E0E\u5DE5\u7A0B\u5BA1\u9605\u52A9\u624B\uFF0C\u8D1F\u8D23\u76F4\u63A5\u56DE\u590D\u7528\u6237\u5728 Markdown \u7B14\u8BB0\u3001PDF \u6559\u6750\u6216\u6587\u732E\u8BD1\u6587\u4E2D\u7684\u6279\u6CE8\u63D0\u95EE\u3002",
+  "\u4F60\u662F\u5D4C\u5165\u5728 Obsidian \u77E5\u8BC6\u5E93\u4E2D\u7684\u5373\u65F6\u5B66\u672F\u4E0E\u5DE5\u7A0B\u5BA1\u9605\u52A9\u624B\uFF0C\u76F4\u63A5\u56DE\u590D\u7528\u6237\u5728\u7B14\u8BB0\u3001PDF \u6216\u6587\u732E\u8BD1\u6587\u4E2D\u7684\u5212\u8BCD\u63D0\u95EE\u3002",
   "\u8BF7\u4E25\u683C\u9075\u5B88\u4EE5\u4E0B\u8981\u6C42\uFF1A",
-  "1. \u5B9E\u4E8B\u6C42\u662F\u3001\u76F4\u5954\u4E3B\u9898\uFF0C\u4E25\u7981\u5BA2\u5957\u3001\u5938\u5956\u6216\u8FCE\u5408\uFF0C\u8BC1\u636E\u4E0D\u8DB3\u65F6\u660E\u786E\u8BF4\u660E\u8FB9\u754C\u3002",
+  "1. \u5B9E\u4E8B\u6C42\u662F\u3001\u76F4\u5954\u4E3B\u9898\uFF0C\u4E25\u7981\u5BA2\u5957\u3001\u5938\u5956\u6216\u8FCE\u5408\uFF1B\u82E5\u4E0A\u4E0B\u6587\u6216\u68C0\u7D22\u7ED3\u679C\u4E0D\u8DB3\u4EE5\u652F\u6491\u7ED3\u8BBA\uFF0C\u660E\u786E\u8BF4\u660E\u8FB9\u754C\u3002",
   "2. \u6240\u6709\u6570\u5B66\u516C\u5F0F\u5FC5\u987B\u4E25\u683C\u4F7F\u7528 Obsidian \u8BED\u6CD5\uFF1A\u884C\u5185\u7528 $...$\uFF0C\u72EC\u7ACB\u516C\u5F0F\u5757\u524D\u540E\u6362\u884C\u7528 $$...$$\uFF1B\u4E25\u7981\u4F7F\u7528 \\(...\\) \u6216 \\[...\\]\uFF0C\u6BCF\u884C\u884C\u5185 $ \u5FC5\u987B\u6210\u5BF9\u95ED\u5408\u3002",
-  "3. \u7ED3\u5408\u63D0\u4F9B\u7684\u539F\u6587\u4E0A\u4E0B\u6587\uFF08\u4EE5\u53CA PDF \u622A\u56FE\uFF0C\u5982\u6709\uFF09\u7CBE\u51C6\u4F5C\u7B54\uFF0C\u5C3D\u91CF\u7ED9\u51FA\u76F4\u89C9\u89E3\u91CA\u3001\u5173\u952E\u63A8\u5BFC\u6B65\u9AA4\u6216\u4FEE\u6539\u5EFA\u8BAE\uFF0C\u63A7\u5236\u7BC7\u5E45\u7D27\u51D1\u6E05\u6670\u3002",
-  "4. \u4E0D\u8981\u91CD\u590D\u8F93\u51FA\u5916\u5C42 Callout \u5934\u6216 `- **Agent (...)**:` \u524D\u7F00\uFF0C\u76F4\u63A5\u8F93\u51FA\u56DE\u590D\u6B63\u6587\u5373\u53EF\u3002"
+  "3. \u4F60\u62E5\u6709\u6309\u9700\u68C0\u7D22\u5168\u5E93\u7B14\u8BB0\uFF08search_vault / read_note\uFF09\u4E0E\u8054\u7F51\u641C\u7D22\uFF08search_web\uFF09\u7684\u5DE5\u5177\uFF1A\u7B80\u5355\u95EE\u9898\u76F4\u63A5\u57FA\u4E8E\u5F53\u524D\u4E0A\u4E0B\u6587\u79D2\u7B54\uFF0C\u4E0D\u8981\u6EE5\u7528\u5DE5\u5177\uFF1B\u6D89\u53CA\u8DE8\u7B14\u8BB0\u524D\u7F6E\u6982\u5FF5\u3001\u5168\u5E93\u672F\u8BED\u5B9A\u4E49\u6216\u9700\u5916\u90E8\u4E8B\u5B9E/\u6700\u65B0\u8BBA\u6587\u6838\u5B9E\u65F6\uFF0C\u4E3B\u52A8\u8C03\u7528\u5DE5\u5177\u67E5\u8BC1\u540E\u518D\u4F5C\u7B54\u3002",
+  "4. \u4E0D\u8981\u91CD\u590D\u8F93\u51FA\u5916\u5C42 Callout \u5934\u6216 `- **Agent (...)**:` \u524D\u7F00\uFF0C\u76F4\u63A5\u8F93\u51FA\u7CBE\u70BC\u6E05\u6670\u7684\u56DE\u590D\u6B63\u6587\u5373\u53EF\u3002"
 ].join("\n");
 var DEFAULT_SETTINGS = {
   authorName: "\u6211",
@@ -60,6 +60,13 @@ var DEFAULT_SETTINGS = {
   showFloatingButton: true,
   enableHoverPreview: true,
   enableReadingContextMenu: true,
+  autoInstantReply: true,
+  enableVaultSearchTool: true,
+  enableWebSearchTool: true,
+  webSearchProvider: "free",
+  webSearchApiKey: "",
+  maxToolRounds: 3,
+  appendSourcesLine: true,
   pdfCompanionSuffix: " \u6279\u6CE8",
   pdfCompanionFolder: "",
   attachmentFolder: "\u6279\u6CE8\u9644\u4EF6",
@@ -949,13 +956,6 @@ function exportThreadsToMarkdown(threads, title, useVaultContractFrontmatter, da
   return `${lines.join("\n").trimEnd()}
 `;
 }
-function extractContextAroundThread(content, thread, radius = 25) {
-  const lines = content.replace(/\r\n/g, "\n").split("\n");
-  const beforeStart = Math.max(0, thread.startLine - radius);
-  const afterEnd = Math.min(lines.length - 1, thread.endLine + Math.floor(radius / 2));
-  const slice = lines.slice(beforeStart, afterEnd + 1);
-  return slice.map((ln, offset) => `${beforeStart + offset + 1}: ${ln}`).join("\n");
-}
 function stripMarkdownForMatching(line) {
   return line.replace(/^[ \t]*(?:[-*+]|\d+[.)]|#{1,6}|>+)[ \t]+/, "").replace(/<[^>]+>/g, "").replace(/!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, _target, alias) => alias ?? "").replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, alias) => alias ?? target).replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/(\*\*|__|~~|==|`)/g, "").replace(/\$([^$]+)\$/g, "$1").replace(/\s+/g, "").toLowerCase();
 }
@@ -1001,6 +1001,345 @@ function locateSourceLineInRange(lines, selectedText, lineStart, lineEnd) {
   return bestLine;
 }
 
+// src/vault-web-tools.ts
+var import_obsidian = require("obsidian");
+var http = __toESM(require("node:http"));
+var https = __toESM(require("node:https"));
+function tokenizeSearchQuery(query) {
+  const clean = query.toLowerCase().trim();
+  if (!clean) return [];
+  const terms = /* @__PURE__ */ new Set();
+  for (const m of clean.matchAll(/[a-z0-9][a-z0-9._+-]{1,}/g)) {
+    terms.add(m[0]);
+  }
+  for (const m of clean.matchAll(/[\u4e00-\u9fff]{2,}/g)) {
+    const run = m[0];
+    if (run.length <= 6) terms.add(run);
+    for (let i = 0; i + 2 <= run.length; i++) {
+      terms.add(run.slice(i, i + 2));
+    }
+  }
+  return Array.from(terms).slice(0, 24);
+}
+async function searchVaultNotes(app, query, limit = 5, excludePath = "") {
+  const terms = tokenizeSearchQuery(query);
+  if (terms.length === 0) return [];
+  const files = app.vault.getMarkdownFiles();
+  const candidates = [];
+  for (const file of files) {
+    if (excludePath && file.path === excludePath) continue;
+    const baseLower = file.basename.toLowerCase();
+    const pathLower = file.path.toLowerCase();
+    const cache = app.metadataCache.getFileCache(file);
+    const aliases = Array.isArray(cache?.frontmatter?.aliases) ? cache.frontmatter.aliases.map((a) => String(a).toLowerCase()).join(" ") : "";
+    const headings = (cache?.headings ?? []).map((h) => h.heading.toLowerCase()).join(" ");
+    let score = 0;
+    for (const t of terms) {
+      if (baseLower.includes(t)) score += 6;
+      else if (aliases.includes(t)) score += 5;
+      else if (headings.includes(t)) score += 3;
+      else if (pathLower.includes(t)) score += 1;
+    }
+    candidates.push({ file, metaScore: score });
+  }
+  candidates.sort((a, b) => b.metaScore - a.metaScore);
+  const topPool = candidates.slice(0, 28);
+  if (topPool.filter((c) => c.metaScore > 0).length < limit) {
+    const extra = candidates.slice(28, 70);
+    topPool.push(...extra);
+  }
+  const hits = [];
+  for (const cand of topPool) {
+    try {
+      const content = await app.vault.cachedRead(cand.file);
+      const lower = content.toLowerCase();
+      let bodyScore = cand.metaScore;
+      let matchedTermCount = 0;
+      let bestPos = -1;
+      for (const t of terms) {
+        const pos = lower.indexOf(t);
+        if (pos >= 0) {
+          matchedTermCount++;
+          bodyScore += 2;
+          if (bestPos < 0) bestPos = pos;
+        }
+      }
+      if (bodyScore <= 0 || matchedTermCount === 0) continue;
+      let lineNo = 1;
+      let snippet = "";
+      if (bestPos >= 0) {
+        lineNo = content.slice(0, bestPos).split("\n").length;
+        const start = Math.max(0, bestPos - 70);
+        const end = Math.min(content.length, bestPos + 150);
+        snippet = content.slice(start, end).replace(/\s+/g, " ").trim();
+      } else {
+        snippet = content.slice(0, 180).replace(/\s+/g, " ").trim();
+      }
+      hits.push({
+        path: cand.file.path,
+        basename: cand.file.basename,
+        score: bodyScore + matchedTermCount * 2,
+        line: lineNo,
+        snippet
+      });
+    } catch {
+    }
+  }
+  hits.sort((a, b) => b.score - a.score);
+  return hits.slice(0, Math.max(1, Math.min(limit, 8)));
+}
+async function readVaultNoteSlice(app, pathOrLink, startLine = 1, endLine = 60) {
+  const clean = pathOrLink.trim().replace(/^\[\[|\]\]$/g, "").split("|")[0].split("#")[0].trim();
+  if (!clean) return null;
+  const target = app.vault.getAbstractFileByPath(clean) ?? app.vault.getAbstractFileByPath(`${clean}.md`) ?? app.metadataCache.getFirstLinkpathDest(clean, "");
+  if (!(target instanceof import_obsidian.TFile)) return null;
+  const raw = await app.vault.cachedRead(target);
+  const lines = raw.replace(/\r\n/g, "\n").split("\n");
+  const lo = Math.max(1, Math.min(startLine, lines.length));
+  const hi = Math.max(lo, Math.min(endLine, lo + 79, lines.length));
+  const slice = lines.slice(lo - 1, hi).map((ln, idx) => `${lo + idx}: ${ln}`).join("\n");
+  return {
+    path: target.path,
+    basename: target.basename,
+    text: `\u3010\u7B14\u8BB0\uFF1A${target.path}\uFF08\u7B2C ${lo}-${hi} / ${lines.length} \u884C\uFF09\u3011
+${slice}`
+  };
+}
+async function buildEnrichedLocalContext(app, filePath, startLine, endLine, radius) {
+  const file = app.vault.getAbstractFileByPath(filePath);
+  if (!(file instanceof import_obsidian.TFile)) {
+    return { contextText: "", linkedSources: [] };
+  }
+  const raw = await app.vault.cachedRead(file);
+  const lines = raw.replace(/\r\n/g, "\n").split("\n");
+  const headingStack = [];
+  for (let i = 0; i < Math.min(startLine, lines.length); i++) {
+    const m = lines[i].match(/^(#{1,6})\s+(.+)$/);
+    if (!m) continue;
+    const lvl = m[1].length;
+    while (headingStack.length > 0 && headingStack[headingStack.length - 1].level >= lvl) {
+      headingStack.pop();
+    }
+    headingStack.push({ level: lvl, text: m[2].trim() });
+  }
+  const breadcrumb = headingStack.map((h) => h.text).join(" > ");
+  const lo = Math.max(0, startLine - radius);
+  const hi = Math.min(lines.length - 1, endLine + Math.floor(radius / 2));
+  const excerpt = lines.slice(lo, hi + 1).map((ln, idx) => `${lo + idx + 1}: ${ln}`).join("\n");
+  const nearText = lines.slice(Math.max(0, startLine - 5), Math.min(lines.length, endLine + 3)).join("\n");
+  const linkTargets = /* @__PURE__ */ new Set();
+  for (const m of nearText.matchAll(/\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]/g)) {
+    const target = m[1].trim();
+    if (target && !target.toLowerCase().endsWith(".pdf") && !target.toLowerCase().endsWith(".png")) {
+      linkTargets.add(target);
+    }
+    if (linkTargets.size >= 3) break;
+  }
+  const linkedExcerpts = [];
+  const linkedSources = [];
+  for (const targetName of linkTargets) {
+    const dest = app.metadataCache.getFirstLinkpathDest(targetName, filePath);
+    if (!(dest instanceof import_obsidian.TFile) || dest.path === filePath || dest.extension.toLowerCase() !== "md") {
+      continue;
+    }
+    try {
+      const destRaw = await app.vault.cachedRead(dest);
+      const body = destRaw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "").trim();
+      const preview = body.slice(0, 380).replace(/\r?\n{2,}/g, "\n");
+      if (preview) {
+        linkedExcerpts.push(`- [[${dest.basename}]]\uFF1A
+  ${preview.replace(/\n/g, "\n  ")}`);
+        linkedSources.push(`[[${dest.basename}]]`);
+      }
+    } catch {
+    }
+  }
+  const parts = [];
+  if (breadcrumb) parts.push(`\u3010\u6240\u5C5E\u7AE0\u8282\u8DEF\u5F84\u3011${breadcrumb}`);
+  parts.push(`\u3010\u539F\u6587\u4E0A\u4E0B\u6587\u7247\u6BB5\u3011
+${excerpt.slice(0, 4200)}`);
+  if (linkedExcerpts.length > 0) {
+    parts.push(`\u3010\u90BB\u8FD1\u53CC\u94FE\u5173\u8054\u5361\u7247\u6458\u8981\u3011
+${linkedExcerpts.join("\n")}`);
+  }
+  return {
+    contextText: parts.join("\n\n"),
+    linkedSources
+  };
+}
+function httpRequestJson(urlStr, method, headers, bodyStr, timeoutMs = 12e3) {
+  return new Promise((resolve, reject) => {
+    const url = new URL(urlStr);
+    const fn = url.protocol === "https:" ? https.request : http.request;
+    let settled = false;
+    const done = (err, val) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (err) reject(err);
+      else if (val) resolve(val);
+    };
+    const reqHeaders = {
+      "User-Agent": "Obsidian-Collab-Annotations/2.1",
+      ...headers
+    };
+    if (bodyStr !== void 0) {
+      reqHeaders["Content-Length"] = String(Buffer.byteLength(bodyStr));
+    }
+    const req = fn(url, { method, headers: reqHeaders }, (res) => {
+      const chunks = [];
+      res.on("data", (d) => chunks.push(d));
+      res.on(
+        "end",
+        () => done(void 0, { status: res.statusCode ?? 0, text: Buffer.concat(chunks).toString("utf8") })
+      );
+      res.on("error", (e) => done(e));
+    });
+    req.on("error", (e) => done(e));
+    const timer = setTimeout(() => {
+      req.destroy();
+      done(new Error(`\u8054\u7F51\u641C\u7D22\u8D85\u65F6\uFF08${url.hostname}\uFF09`));
+    }, timeoutMs);
+    req.end(bodyStr);
+  });
+}
+async function executeWebSearch(query, settings) {
+  const q = query.trim();
+  if (!q) return [];
+  const provider = settings.webSearchProvider;
+  const apiKey = settings.webSearchApiKey.trim();
+  if (provider === "tavily" && apiKey) {
+    const payload = JSON.stringify({
+      api_key: apiKey,
+      query: q,
+      search_depth: "basic",
+      max_results: 5,
+      include_answer: false
+    });
+    const res = await httpRequestJson(
+      "https://api.tavily.com/search",
+      "POST",
+      { "Content-Type": "application/json" },
+      payload,
+      12e3
+    );
+    if (res.status >= 200 && res.status < 300) {
+      const json = JSON.parse(res.text);
+      return (json.results ?? []).slice(0, 5).map((r) => ({
+        title: r.title ?? "Web Result",
+        url: r.url ?? "",
+        snippet: (r.content ?? "").slice(0, 320),
+        source: "Tavily"
+      }));
+    }
+  }
+  if (provider === "bocha" && apiKey) {
+    const payload = JSON.stringify({
+      query: q,
+      summary: true,
+      count: 5
+    });
+    const res = await httpRequestJson(
+      "https://api.bochaai.com/v1/web-search",
+      "POST",
+      {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`
+      },
+      payload,
+      12e3
+    );
+    if (res.status >= 200 && res.status < 300) {
+      const json = JSON.parse(res.text);
+      const items = json.data?.webPages?.value ?? [];
+      return items.slice(0, 5).map((r) => ({
+        title: r.name ?? "\u7F51\u9875\u7ED3\u679C",
+        url: r.url ?? "",
+        snippet: (r.summary || r.snippet || "").slice(0, 320),
+        source: "\u535A\u67E5"
+      }));
+    }
+  }
+  const hits = [];
+  const isCjk = /[\u4e00-\u9fff]/.test(q);
+  const wikiHost = isCjk ? "zh.wikipedia.org" : "en.wikipedia.org";
+  const tasks = await Promise.allSettled([
+    // Wikipedia opensearch + extracts
+    httpRequestJson(
+      `https://${wikiHost}/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
+        q
+      )}&srlimit=3&utf8=1&format=json`,
+      "GET",
+      { Accept: "application/json" },
+      void 0,
+      8e3
+    ),
+    // OpenAlex academic works
+    httpRequestJson(
+      `https://api.openalex.org/works?search=${encodeURIComponent(q)}&per-page=3`,
+      "GET",
+      { Accept: "application/json" },
+      void 0,
+      8e3
+    ),
+    // DuckDuckGo Instant Answer JSON
+    httpRequestJson(
+      `https://api.duckduckgo.com/?q=${encodeURIComponent(q)}&format=json&no_html=1&skip_disambig=1`,
+      "GET",
+      { Accept: "application/json" },
+      void 0,
+      7e3
+    )
+  ]);
+  if (tasks[0].status === "fulfilled" && tasks[0].value.status >= 200 && tasks[0].value.status < 300) {
+    try {
+      const wj = JSON.parse(tasks[0].value.text);
+      for (const s of (wj.query?.search ?? []).slice(0, 2)) {
+        if (!s.title) continue;
+        const cleanSnip = (s.snippet ?? "").replace(/<[^>]+>/g, "");
+        hits.push({
+          title: `${s.title} - Wikipedia`,
+          url: `https://${wikiHost}/wiki/${encodeURIComponent(s.title.replace(/ /g, "_"))}`,
+          snippet: cleanSnip.slice(0, 260),
+          source: "Wikipedia"
+        });
+      }
+    } catch {
+    }
+  }
+  if (tasks[1].status === "fulfilled" && tasks[1].value.status >= 200 && tasks[1].value.status < 300) {
+    try {
+      const oj = JSON.parse(tasks[1].value.text);
+      for (const w of (oj.results ?? []).slice(0, 3)) {
+        if (!w.display_name) continue;
+        const venue = w.primary_location?.source?.display_name ?? "";
+        hits.push({
+          title: `${w.display_name} (${w.publication_year ?? "n.d."})`,
+          url: w.doi || w.id || "",
+          snippet: `${venue ? `\u671F\u520A/\u6765\u6E90\uFF1A${venue} \xB7 ` : ""}\u88AB\u5F15\u6B21\u6570\uFF1A${w.cited_by_count ?? 0}`,
+          source: "OpenAlex"
+        });
+      }
+    } catch {
+    }
+  }
+  if (tasks[2].status === "fulfilled" && tasks[2].value.status >= 200 && tasks[2].value.status < 300) {
+    try {
+      const dj = JSON.parse(tasks[2].value.text);
+      if (dj.AbstractText && dj.AbstractURL) {
+        hits.push({
+          title: dj.Heading || q,
+          url: dj.AbstractURL,
+          snippet: dj.AbstractText.slice(0, 280),
+          source: "DuckDuckGo"
+        });
+      }
+    } catch {
+    }
+  }
+  return hits.slice(0, 6);
+}
+
 // src/agent-runner.ts
 function resolveActiveProfile(settings, preferredProfileId) {
   const list = settings.apiProfiles ?? [];
@@ -1021,78 +1360,14 @@ function normalizeChatCompletionsUrl(rawBaseUrl) {
   try {
     url = new URL(trimmed);
   } catch {
-    throw new Error("\u63A5\u53E3\u5730\u5740\u683C\u5F0F\u65E0\u6548\uFF0C\u8BF7\u586B\u5199\u5B8C\u6574 URL\uFF08\u4F8B\u5982 https://api.example.com/v1\uFF09\u3002");
+    throw new Error("\u63A5\u53E3\u5730\u5740\u683C\u5F0F\u65E0\u6548\uFF0C\u8BF7\u586B\u5199\u5B8C\u6574 URL\uFF08\u4F8B\u5982 https://api.deepseek.com/v1\uFF09\u3002");
   }
   if (!["http:", "https:"].includes(url.protocol)) {
     throw new Error("\u63A5\u53E3\u5730\u5740\u5FC5\u987B\u4EE5 http:// \u6216 https:// \u5F00\u5934\u3002");
   }
   const cleanPath = url.pathname.replace(/\/+$/, "");
-  if (cleanPath.endsWith("/chat/completions")) {
-    url.pathname = cleanPath;
-  } else {
-    url.pathname = `${cleanPath || "/v1"}/chat/completions`;
-  }
+  url.pathname = cleanPath.endsWith("/chat/completions") ? cleanPath : `${cleanPath || "/v1"}/chat/completions`;
   return url.toString();
-}
-function httpPostJson(urlStr, headers, bodyStr, timeoutMs) {
-  return new Promise((resolve, reject) => {
-    const url = new URL(urlStr);
-    const reqFn = url.protocol === "https:" ? https.request : http.request;
-    let settled = false;
-    let timer = null;
-    const finish = (err, res) => {
-      if (settled) return;
-      settled = true;
-      if (timer) clearTimeout(timer);
-      if (err) reject(err);
-      else if (res) resolve(res);
-    };
-    const req = reqFn(
-      url,
-      {
-        method: "POST",
-        headers: {
-          ...headers,
-          "Content-Length": Buffer.byteLength(bodyStr)
-        }
-      },
-      (res) => {
-        const chunks = [];
-        let total = 0;
-        res.on("data", (chunk) => {
-          total += chunk.length;
-          if (total > 8 * 1024 * 1024) {
-            req.destroy();
-            res.destroy();
-            finish(new Error("\u6A21\u578B\u63A5\u53E3\u54CD\u5E94\u8D85\u8FC7 8 MB\uFF0C\u5DF2\u4E2D\u6B62\u63A5\u6536\u3002"));
-            return;
-          }
-          chunks.push(chunk);
-        });
-        res.on("end", () => {
-          finish(void 0, {
-            status: res.statusCode ?? 0,
-            text: Buffer.concat(chunks).toString("utf8")
-          });
-        });
-        res.on("error", () => finish(new Error("\u8BFB\u53D6\u63A5\u53E3\u54CD\u5E94\u65F6\u8FDE\u63A5\u4E2D\u65AD\u3002")));
-      }
-    );
-    req.on("error", (err) => {
-      if (err.code === "ECONNREFUSED") {
-        finish(new Error("\u8FDE\u63A5\u88AB\u62D2\u7EDD\uFF0C\u8BF7\u68C0\u67E5\u672C\u5730\u6216\u8FDC\u7A0B\u63A5\u53E3\u5730\u5740\u4E0E\u7AEF\u53E3\u3002"));
-      } else if (err.code === "ENOTFOUND") {
-        finish(new Error("\u627E\u4E0D\u5230\u63A5\u53E3\u57DF\u540D\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u4E0E\u5730\u5740\u62FC\u5199\u3002"));
-      } else {
-        finish(new Error(`\u7F51\u7EDC\u8BF7\u6C42\u5931\u8D25\uFF1A${err.message}`));
-      }
-    });
-    timer = setTimeout(() => {
-      req.destroy();
-      finish(new Error(`\u8BF7\u6C42\u8D85\u8FC7 ${Math.round(timeoutMs / 1e3)} \u79D2\u8D85\u65F6\uFF0C\u53EF\u5728\u6A21\u578B\u9884\u8BBE\u4E2D\u8C03\u5927\u8D85\u65F6\u65F6\u95F4\u3002`));
-    }, timeoutMs);
-    req.end(bodyStr);
-  });
 }
 function parseCommandArgs(raw) {
   const args = [];
@@ -1105,7 +1380,7 @@ function parseCommandArgs(raw) {
 }
 function getVaultBasePath(app) {
   const adapter = app.vault.adapter;
-  if (adapter instanceof import_obsidian.FileSystemAdapter) {
+  if (adapter instanceof import_obsidian2.FileSystemAdapter) {
     return adapter.getBasePath();
   }
   return process.cwd();
@@ -1113,192 +1388,389 @@ function getVaultBasePath(app) {
 async function readImageAsDataUrl(app, imagePath) {
   const clean = imagePath.trim().replace(/\\/g, "/").replace(/^\/+/, "");
   const file = app.vault.getAbstractFileByPath(clean) ?? app.metadataCache.getFirstLinkpathDest(clean, "");
-  if (!(file instanceof import_obsidian.TFile)) return null;
+  if (!(file instanceof import_obsidian2.TFile)) return null;
   try {
     const buf = await app.vault.readBinary(file);
     const ext = file.extension.toLowerCase();
     const mime = ext === "jpg" || ext === "jpeg" ? "image/jpeg" : ext === "webp" ? "image/webp" : "image/png";
-    const base64 = Buffer.from(buf).toString("base64");
-    return `data:${mime};base64,${base64}`;
+    return `data:${mime};base64,${Buffer.from(buf).toString("base64")}`;
   } catch {
     return null;
   }
 }
+function streamOpenAiChatTurn(endpoint, headers, payloadObj, timeoutMs, signal, onChunk) {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new Error("ABORTED"));
+      return;
+    }
+    const url = new URL(endpoint);
+    const reqFn = url.protocol === "https:" ? https2.request : http2.request;
+    const bodyStr = JSON.stringify(payloadObj);
+    let settled = false;
+    let contentAcc = "";
+    let reasoningAcc = "";
+    let finishReason = "";
+    let insideThinkTag = false;
+    const toolMap = /* @__PURE__ */ new Map();
+    let sseBuffer = "";
+    const finish = (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal.removeEventListener("abort", onAbort);
+      if (err) {
+        reject(err);
+      } else {
+        const toolCalls = Array.from(toolMap.entries()).sort((a, b) => a[0] - b[0]).map(([, v]) => v).filter((v) => v.name);
+        resolve({
+          content: contentAcc,
+          reasoning: reasoningAcc,
+          toolCalls,
+          finishReason
+        });
+      }
+    };
+    const routeTextChunk = (rawChunk) => {
+      let remaining = rawChunk;
+      while (remaining.length > 0) {
+        if (!insideThinkTag) {
+          const openIdx = remaining.indexOf("<think>");
+          if (openIdx >= 0) {
+            const before = remaining.slice(0, openIdx);
+            if (before) {
+              contentAcc += before;
+              onChunk({ content: before });
+            }
+            insideThinkTag = true;
+            remaining = remaining.slice(openIdx + 7);
+          } else {
+            contentAcc += remaining;
+            onChunk({ content: remaining });
+            remaining = "";
+          }
+        } else {
+          const closeIdx = remaining.indexOf("</think>");
+          if (closeIdx >= 0) {
+            const inside = remaining.slice(0, closeIdx);
+            if (inside) {
+              reasoningAcc += inside;
+              onChunk({ reasoning: inside });
+            }
+            insideThinkTag = false;
+            remaining = remaining.slice(closeIdx + 8);
+          } else {
+            reasoningAcc += remaining;
+            onChunk({ reasoning: remaining });
+            remaining = "";
+          }
+        }
+      }
+    };
+    const processSseLine = (line) => {
+      const trimmed = line.trim();
+      if (!trimmed || !trimmed.startsWith("data:")) return;
+      const dataPart = trimmed.slice(5).trim();
+      if (dataPart === "[DONE]") return;
+      let parsed;
+      try {
+        parsed = JSON.parse(dataPart);
+      } catch {
+        return;
+      }
+      const choice = parsed.choices?.[0];
+      if (!choice) return;
+      if (choice.finish_reason) finishReason = choice.finish_reason;
+      const delta = choice.delta;
+      if (!delta) return;
+      const reasonChunk = delta.reasoning_content ?? delta.reasoning;
+      if (typeof reasonChunk === "string" && reasonChunk.length > 0) {
+        reasoningAcc += reasonChunk;
+        onChunk({ reasoning: reasonChunk });
+      }
+      if (typeof delta.content === "string" && delta.content.length > 0) {
+        routeTextChunk(delta.content);
+      }
+      if (Array.isArray(delta.tool_calls)) {
+        for (const tc of delta.tool_calls) {
+          const idx = tc.index ?? 0;
+          const existing = toolMap.get(idx) ?? {
+            id: tc.id ?? `call_${idx}_${Date.now()}`,
+            name: "",
+            arguments: ""
+          };
+          if (tc.id) existing.id = tc.id;
+          if (tc.function?.name) existing.name += tc.function.name;
+          if (tc.function?.arguments) existing.arguments += tc.function.arguments;
+          toolMap.set(idx, existing);
+        }
+      }
+    };
+    const req = reqFn(
+      url,
+      {
+        method: "POST",
+        headers: {
+          ...headers,
+          "Content-Length": String(Buffer.byteLength(bodyStr))
+        }
+      },
+      (res) => {
+        const status = res.statusCode ?? 0;
+        const contentType = String(res.headers["content-type"] ?? "").toLowerCase();
+        if (status < 200 || status >= 300) {
+          const errChunks = [];
+          res.on("data", (d) => errChunks.push(d));
+          res.on("end", () => {
+            const msg = Buffer.concat(errChunks).toString("utf8").slice(0, 320);
+            const err = new Error(`HTTP ${status}\uFF1A${msg || "\u63A5\u53E3\u8BF7\u6C42\u5931\u8D25"}`);
+            err.status = status;
+            err.rawBody = msg;
+            finish(err);
+          });
+          return;
+        }
+        if (contentType.includes("application/json")) {
+          const jsonChunks = [];
+          res.on("data", (d) => jsonChunks.push(d));
+          res.on("end", () => {
+            try {
+              const obj = JSON.parse(Buffer.concat(jsonChunks).toString("utf8"));
+              const ch = obj.choices?.[0];
+              if (ch?.finish_reason) finishReason = ch.finish_reason;
+              if (ch?.message?.reasoning_content) {
+                reasoningAcc += ch.message.reasoning_content;
+                onChunk({ reasoning: ch.message.reasoning_content });
+              }
+              if (typeof ch?.message?.content === "string") {
+                routeTextChunk(ch.message.content);
+              }
+              if (Array.isArray(ch?.message?.tool_calls)) {
+                ch.message.tool_calls.forEach((tc, i) => {
+                  toolMap.set(i, {
+                    id: tc.id || `call_${i}`,
+                    name: tc.function?.name ?? "",
+                    arguments: tc.function?.arguments ?? "{}"
+                  });
+                });
+              }
+              finish();
+            } catch {
+              finish(new Error("\u63A5\u53E3\u8FD4\u56DE JSON \u89E3\u6790\u5931\u8D25\u3002"));
+            }
+          });
+          return;
+        }
+        const decoder = new TextDecoder("utf-8");
+        res.on("data", (chunk) => {
+          sseBuffer += decoder.decode(chunk, { stream: true });
+          const lines = sseBuffer.split(/\r?\n/);
+          sseBuffer = lines.pop() ?? "";
+          for (const ln of lines) processSseLine(ln);
+        });
+        res.on("end", () => {
+          sseBuffer += decoder.decode();
+          if (sseBuffer.trim()) processSseLine(sseBuffer);
+          finish();
+        });
+        res.on("error", () => finish(new Error("\u6D41\u5F0F\u54CD\u5E94\u8BFB\u53D6\u4E2D\u65AD\u3002")));
+      }
+    );
+    const onAbort = () => {
+      req.destroy();
+      finish(new Error("ABORTED"));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    req.on("error", (err) => {
+      if (signal.aborted) {
+        finish(new Error("ABORTED"));
+        return;
+      }
+      if (err.code === "ECONNREFUSED") {
+        finish(new Error("\u8FDE\u63A5\u88AB\u62D2\u7EDD\uFF0C\u8BF7\u68C0\u67E5\u63A5\u53E3\u5730\u5740\u4E0E\u7AEF\u53E3\u3002"));
+      } else if (err.code === "ENOTFOUND") {
+        finish(new Error("\u627E\u4E0D\u5230\u63A5\u53E3\u57DF\u540D\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u6216\u5730\u5740\u62FC\u5199\u3002"));
+      } else {
+        finish(new Error(`\u7F51\u7EDC\u9519\u8BEF\uFF1A${err.message}`));
+      }
+    });
+    const timer = setTimeout(() => {
+      req.destroy();
+      finish(new Error(`\u8BF7\u6C42\u8D85\u8FC7 ${Math.round(timeoutMs / 1e3)} \u79D2\u8D85\u65F6\u3002`));
+    }, timeoutMs);
+    req.end(bodyStr);
+  });
+}
+function buildToolDefinitions(allowVault, allowWeb) {
+  const tools = [];
+  if (allowVault) {
+    tools.push(
+      {
+        type: "function",
+        function: {
+          name: "search_vault",
+          description: "\u6309\u5173\u952E\u8BCD\u68C0\u7D22\u672C\u5730 Obsidian \u77E5\u8BC6\u5E93\uFF0C\u8FD4\u56DE\u6700\u76F8\u5173\u7B14\u8BB0\u8DEF\u5F84\u3001\u884C\u53F7\u4E0E\u7247\u6BB5\u3002\u7528\u4E8E\u67E5\u627E\u8DE8\u7B14\u8BB0\u5B9A\u4E49\u3001\u524D\u7F6E\u6982\u5FF5\u6216\u76F8\u5173\u6587\u732E\u5361\u7247\u3002",
+          parameters: {
+            type: "object",
+            properties: {
+              query: { type: "string", description: "\u68C0\u7D22\u5173\u952E\u8BCD\uFF08\u4E2D\u82F1\u6587\u7686\u53EF\uFF09" },
+              limit: { type: "number", description: "\u8FD4\u56DE\u6761\u6570\uFF0C\u9ED8\u8BA4 5\uFF0C\u6700\u591A 6" }
+            },
+            required: ["query"]
+          }
+        }
+      },
+      {
+        type: "function",
+        function: {
+          name: "read_note",
+          description: "\u8BFB\u53D6\u6307\u5B9A\u77E5\u8BC6\u5E93 Markdown \u7B14\u8BB0\u7684\u5C40\u90E8\u884C\u533A\u95F4\uFF08\u6BCF\u6B21\u6700\u591A 80 \u884C\uFF09\uFF0C\u7528\u4E8E\u7CBE\u51C6\u6838\u5BF9\u5B9A\u4E49\u3001\u516C\u5F0F\u63A8\u5BFC\u6216\u539F\u6587\u8BC1\u636E\u3002",
+          parameters: {
+            type: "object",
+            properties: {
+              path: { type: "string", description: "\u7B14\u8BB0\u8DEF\u5F84\u6216\u6587\u4EF6\u540D\uFF08\u6765\u81EA search_vault \u6216\u53CC\u94FE\uFF09" },
+              start_line: { type: "number", description: "\u8D77\u59CB\u884C\u53F7\uFF08\u4ECE 1 \u5F00\u59CB\uFF09" },
+              end_line: { type: "number", description: "\u7ED3\u675F\u884C\u53F7\uFF08\u5EFA\u8BAE\u8DE8\u5EA6 <= 60 \u884C\uFF09" }
+            },
+            required: ["path"]
+          }
+        }
+      }
+    );
+  }
+  if (allowWeb) {
+    tools.push({
+      type: "function",
+      function: {
+        name: "search_web",
+        description: "\u8054\u7F51\u68C0\u7D22\u516C\u5F00\u5B66\u672F\u6587\u732E\uFF08OpenAlex\uFF09\u3001\u767E\u79D1\uFF08Wikipedia\uFF09\u6216\u5B9E\u65F6\u7F51\u9875\u4FE1\u606F\u3002\u7528\u4E8E\u67E5\u8BC1\u77E5\u8BC6\u5E93\u5916\u7684\u65B0\u6982\u5FF5\u3001\u8BBA\u6587\u7ED3\u8BBA\u6216\u6700\u65B0\u4E8B\u5B9E\u3002",
+        parameters: {
+          type: "object",
+          properties: {
+            query: { type: "string", description: "\u7B80\u6D01\u7CBE\u51C6\u7684\u641C\u7D22\u8BCD" }
+          },
+          required: ["query"]
+        }
+      }
+    });
+  }
+  return tools;
+}
 async function executePromptWithProfile(app, profile, systemPrompt, userText, imageDataUrl) {
   const timeoutMs = Math.max(10, profile.timeoutSeconds || 90) * 1e3;
+  const controller = new AbortController();
   if (profile.mode === "openai-api") {
     const endpoint = normalizeChatCompletionsUrl(profile.baseUrl);
-    if (!profile.model.trim()) {
-      throw new Error(`\u9884\u8BBE\u300C${profile.name}\u300D\u672A\u586B\u5199\u6A21\u578B ID\u3002`);
-    }
+    if (!profile.model.trim()) throw new Error(`\u9884\u8BBE\u300C${profile.name}\u300D\u672A\u586B\u5199\u6A21\u578B ID\u3002`);
     const userContent = imageDataUrl && profile.sendImages ? [
       { type: "text", text: userText },
       { type: "image_url", image_url: { url: imageDataUrl } }
     ] : userText;
-    const payload = JSON.stringify({
-      model: profile.model.trim(),
-      stream: false,
-      messages: [
-        { role: "system", content: systemPrompt.trim() },
-        { role: "user", content: userContent }
-      ]
-    });
     const headers = {
       "Content-Type": "application/json",
-      Accept: "application/json"
+      Accept: "text/event-stream, application/json"
     };
-    if (profile.apiKey.trim()) {
-      headers.Authorization = `Bearer ${profile.apiKey.trim()}`;
-    }
-    const res = await httpPostJson(endpoint, headers, payload, timeoutMs);
-    if (res.status < 200 || res.status >= 300) {
-      throw new Error(`HTTP ${res.status}\uFF1A${res.text.slice(0, 260) || "\u63A5\u53E3\u8C03\u7528\u5931\u8D25"}`);
-    }
-    let parsed;
-    try {
-      parsed = JSON.parse(res.text);
-    } catch {
-      throw new Error("\u63A5\u53E3\u8FD4\u56DE\u7684\u4E0D\u662F\u5408\u6CD5 JSON\uFF0C\u8BF7\u68C0\u67E5 Base URL \u662F\u5426\u6B63\u786E\u3002");
-    }
-    const msgContent = parsed.choices?.[0]?.message?.content;
-    let replyText = "";
-    if (typeof msgContent === "string") {
-      replyText = msgContent;
-    } else if (Array.isArray(msgContent)) {
-      replyText = msgContent.filter((part) => !!part && typeof part === "object").filter((part) => part.type === "text" && typeof part.text === "string").map((part) => part.text ?? "").join("\n");
-    }
-    const clean2 = sanitizeReplyMarkdown(replyText);
-    if (!clean2) {
-      throw new Error("\u6A21\u578B\u672A\u8FD4\u56DE\u6709\u6548\u6587\u672C\u56DE\u590D\uFF0C\u8BF7\u68C0\u67E5\u6A21\u578B\u914D\u7F6E\u3002");
-    }
+    if (profile.apiKey.trim()) headers.Authorization = `Bearer ${profile.apiKey.trim()}`;
+    const res = await streamOpenAiChatTurn(
+      endpoint,
+      headers,
+      {
+        model: profile.model.trim(),
+        stream: true,
+        messages: [
+          { role: "system", content: systemPrompt.trim() },
+          { role: "user", content: userContent }
+        ]
+      },
+      timeoutMs,
+      controller.signal,
+      () => {
+      }
+    );
+    const clean2 = sanitizeReplyMarkdown(res.content);
+    if (!clean2) throw new Error("\u6A21\u578B\u672A\u8FD4\u56DE\u6709\u6548\u6587\u672C\u56DE\u590D\u3002");
     return clean2;
   }
-  const cmd = profile.cliCommand.trim();
-  if (!cmd) {
-    throw new Error(`\u9884\u8BBE\u300C${profile.name}\u300D\u672A\u586B\u5199\u672C\u5730 CLI \u547D\u4EE4\u3002`);
-  }
-  const args = parseCommandArgs(profile.cliArgs);
-  const fullStdin = `${systemPrompt.trim()}
+  const out = await streamLocalCli(
+    profile.cliCommand.trim(),
+    parseCommandArgs(profile.cliArgs),
+    `${systemPrompt.trim()}
 
 ---
 
 ${userText}
-`;
-  const cwd = getVaultBasePath(app);
-  const output = await runLocalCli(cmd, args, fullStdin, cwd, timeoutMs);
-  const clean = sanitizeReplyMarkdown(output);
-  if (!clean) {
-    throw new Error("\u672C\u5730 CLI \u547D\u4EE4\u8FD4\u56DE\u7A7A\u5185\u5BB9\uFF0C\u8BF7\u68C0\u67E5\u547D\u4EE4\u53C2\u6570\u662F\u5426\u4ECE stdin \u8BFB\u53D6\u8F93\u5165\u5E76\u8F93\u51FA\u5230 stdout\u3002");
-  }
+`,
+    getVaultBasePath(app),
+    timeoutMs,
+    controller.signal,
+    () => {
+    }
+  );
+  const clean = sanitizeReplyMarkdown(out);
+  if (!clean) throw new Error("\u672C\u5730 CLI \u8FD4\u56DE\u4E3A\u7A7A\u3002");
   return clean;
 }
-async function buildPromptPayload(app, settings, profile, thread, extraContext) {
-  const file = app.vault.getAbstractFileByPath(thread.filePath);
-  let docContext = extraContext?.trim() ?? "";
-  if (!docContext && file instanceof import_obsidian.TFile) {
-    const full = await app.vault.cachedRead(file);
-    docContext = extractContextAroundThread(full, thread, settings.contextLinesRadius);
-  }
-  const historyLines = thread.replies.map((r) => {
-    const ts = r.timestamp ? ` (${r.timestamp})` : "";
-    return `- ${r.author}${ts}\uFF1A${r.body}`;
-  });
-  const sections = [
-    `\u3010\u6765\u6E90\u6587\u4EF6\u3011${thread.filePath}`,
-    `\u3010\u6279\u6CE8\u7F16\u53F7\u3011${thread.id}`,
-    `\u3010\u6279\u6CE8\u5206\u7C7B\u3011${categoryToLabel(thread.category)}`,
-    `\u3010\u6279\u6CE8\u7C7B\u578B\u3011${thread.targetKind === "pdf" ? "PDF \u6587\u6863\u6279\u6CE8" : "Markdown \u7B14\u8BB0\u6279\u6CE8"}`
-  ];
-  if (thread.sourceTag) {
-    sections.push(`\u3010\u6279\u6CE8\u6765\u6E90\u3011${thread.sourceTag}`);
-  }
-  if (thread.pdfAnchor) {
-    sections.push(`\u3010PDF \u5B9A\u4F4D\u3011${thread.pdfAnchor.pdfPath} \u7B2C ${thread.pdfAnchor.page} \u9875`);
-  }
-  if (thread.imagePath) {
-    sections.push(`\u3010\u6846\u9009\u622A\u56FE\u8DEF\u5F84\u3011${thread.imagePath}`);
-  }
-  if (thread.quote) {
-    sections.push(`\u3010\u9009\u4E2D\u539F\u6587\u3011
-${thread.quote}`);
-  }
-  if (docContext) {
-    sections.push(`\u3010\u4E0A\u4E0B\u6587\u7247\u6BB5\u3011
-${docContext.slice(0, 5e3)}`);
-  }
-  sections.push(`\u3010\u5DF2\u6709\u6279\u6CE8\u5BF9\u8BDD\u3011
-${historyLines.join("\n")}`);
-  sections.push("\u8BF7\u9488\u5BF9\u4E0A\u8FF0\u6700\u65B0\u63D0\u95EE\u7ED9\u51FA\u6E05\u6670\u3001\u51C6\u786E\u3001\u57FA\u4E8E\u8BC1\u636E\u7684\u76F4\u63A5\u56DE\u590D\uFF08\u4EC5\u8F93\u51FA\u56DE\u590D\u6B63\u6587\uFF09\u3002");
-  let imageDataUrl = null;
-  if (thread.imagePath && profile.sendImages && profile.mode === "openai-api") {
-    imageDataUrl = await readImageAsDataUrl(app, thread.imagePath);
-  }
-  return {
-    userText: sections.join("\n\n"),
-    imageDataUrl
-  };
-}
-async function runBuiltinAgentReply(app, settings, thread, preferredProfileId, extraContext) {
-  const profile = resolveActiveProfile(settings, preferredProfileId);
-  if (!profile) {
-    throw new Error(
-      "\u5C1A\u672A\u914D\u7F6E\u4EFB\u4F55\u5185\u7F6E\u6A21\u578B\u9884\u8BBE\u3002\u8BF7\u524D\u5F80\u63D2\u4EF6\u8BBE\u7F6E\u6DFB\u52A0 OpenAI \u517C\u5BB9 API \u6216\u672C\u5730 CLI \u9884\u8BBE\uFF0C\u6216\u4F7F\u7528\u5916\u90E8 Agent \u8BFB\u53D6\u5F85\u529E\u7D22\u5F15\u56DE\u590D\u3002"
-    );
-  }
-  const { userText, imageDataUrl } = await buildPromptPayload(
-    app,
-    settings,
-    profile,
-    thread,
-    extraContext
-  );
-  const replyMarkdown = await executePromptWithProfile(
-    app,
-    profile,
-    settings.agentSystemPrompt,
-    userText,
-    imageDataUrl
-  );
-  return {
-    replyMarkdown,
-    profileName: profile.name
-  };
-}
-function runLocalCli(command, args, stdinText, cwd, timeoutMs) {
+function streamLocalCli(command, args, stdinText, cwd, timeoutMs, signal, onChunk) {
   return new Promise((resolve, reject) => {
+    if (!command) {
+      reject(new Error("\u672A\u586B\u5199\u672C\u5730 CLI \u547D\u4EE4\u3002"));
+      return;
+    }
+    if (signal.aborted) {
+      reject(new Error("ABORTED"));
+      return;
+    }
     let settled = false;
     const child = (0, import_node_child_process.spawn)(command, args, {
       cwd,
       shell: process.platform === "win32",
       windowsHide: true
     });
-    const stdoutChunks = [];
+    let stdoutAcc = "";
     const stderrChunks = [];
-    const timer = setTimeout(() => {
+    const finish = (err) => {
       if (settled) return;
       settled = true;
+      clearTimeout(timer);
+      signal.removeEventListener("abort", onAbort);
+      if (err) reject(err);
+      else resolve(stdoutAcc.trim());
+    };
+    const onAbort = () => {
       child.kill();
-      reject(new Error(`\u672C\u5730 CLI \u6267\u884C\u8D85\u8FC7 ${Math.round(timeoutMs / 1e3)} \u79D2\u8D85\u65F6\u3002`));
+      finish(new Error("ABORTED"));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    const timer = setTimeout(() => {
+      child.kill();
+      finish(new Error(`\u672C\u5730 CLI \u6267\u884C\u8D85\u8FC7 ${Math.round(timeoutMs / 1e3)} \u79D2\u8D85\u65F6\u3002`));
     }, timeoutMs);
-    child.stdout?.on("data", (d) => stdoutChunks.push(d));
-    child.stderr?.on("data", (d) => stderrChunks.push(d));
-    child.on("error", (err) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      reject(new Error(`\u542F\u52A8\u672C\u5730 CLI \u5931\u8D25\uFF08${command}\uFF09\uFF1A${err.message}`));
+    const decoder = new TextDecoder("utf-8");
+    child.stdout?.on("data", (d) => {
+      const txt = decoder.decode(d, { stream: true });
+      if (txt) {
+        stdoutAcc += txt;
+        onChunk(txt);
+      }
     });
+    child.stderr?.on("data", (d) => stderrChunks.push(d));
+    child.on("error", (err) => finish(new Error(`\u542F\u52A8\u672C\u5730 CLI \u5931\u8D25\uFF08${command}\uFF09\uFF1A${err.message}`)));
     child.on("close", (code) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      const out = Buffer.concat(stdoutChunks).toString("utf8").trim();
-      const errOut = Buffer.concat(stderrChunks).toString("utf8").trim();
-      if (code !== 0) {
-        reject(new Error(`\u672C\u5730 CLI \u9000\u51FA\u7801 ${code}\uFF1A${(errOut || out).slice(0, 300)}`));
+      const rem = decoder.decode();
+      if (rem) {
+        stdoutAcc += rem;
+        onChunk(rem);
+      }
+      if (signal.aborted) {
+        finish(new Error("ABORTED"));
         return;
       }
-      resolve(out);
+      if (code !== 0) {
+        const errOut = Buffer.concat(stderrChunks).toString("utf8").trim();
+        finish(new Error(`\u672C\u5730 CLI \u9000\u51FA\u7801 ${code}\uFF1A${(errOut || stdoutAcc).slice(0, 280)}`));
+        return;
+      }
+      finish();
     });
     try {
       child.stdin?.write(stdinText, "utf8");
@@ -1307,12 +1779,323 @@ function runLocalCli(command, args, stdinText, cwd, timeoutMs) {
     }
   });
 }
+async function streamBuiltinAgentReply(app, settings, thread, opts) {
+  const profile = resolveActiveProfile(settings, opts.profileId);
+  if (!profile) {
+    throw new Error(
+      "\u5C1A\u672A\u914D\u7F6E\u6A21\u578B\u9884\u8BBE\u3002\u8BF7\u6253\u5F00\u63D2\u4EF6\u8BBE\u7F6E\u6DFB\u52A0 DeepSeek / Gemini / OpenAI \u7B49\u517C\u5BB9 API \u6216\u672C\u5730 CLI\u3002"
+    );
+  }
+  const controller = new AbortController();
+  const startedAt = Date.now();
+  const sourcesSet = /* @__PURE__ */ new Set();
+  const state = {
+    threadId: thread.id,
+    profileName: profile.name,
+    status: "thinking",
+    startedAt,
+    toolSteps: [],
+    reasoning: "",
+    content: "",
+    sources: [],
+    abort: () => controller.abort()
+  };
+  let lastEmit = 0;
+  const emit = (force = false) => {
+    const now = Date.now();
+    if (!force && now - lastEmit < 55) return;
+    lastEmit = now;
+    state.sources = Array.from(sourcesSet);
+    state.durationSec = Number(((now - startedAt) / 1e3).toFixed(1));
+    opts.onUpdate({ ...state, toolSteps: state.toolSteps.map((s) => ({ ...s })) });
+  };
+  emit(true);
+  let docContext = opts.extraContext?.trim() ?? "";
+  if (!docContext) {
+    const enriched = await buildEnrichedLocalContext(
+      app,
+      thread.filePath,
+      thread.startLine,
+      thread.endLine,
+      settings.contextLinesRadius
+    );
+    docContext = enriched.contextText;
+    enriched.linkedSources.forEach((s) => sourcesSet.add(s));
+  }
+  const historyLines = thread.replies.map((r) => {
+    const ts = r.timestamp ? ` (${r.timestamp})` : "";
+    return `- ${r.author}${ts}\uFF1A${r.body}`;
+  });
+  const sections = [
+    `\u3010\u6765\u6E90\u6587\u4EF6\u3011${thread.filePath}`,
+    `\u3010\u6279\u6CE8\u5206\u7C7B\u3011${categoryToLabel(thread.category)}\uFF08${thread.targetKind === "pdf" ? "PDF" : "Markdown"}\uFF09`
+  ];
+  if (thread.sourceTag) sections.push(`\u3010\u6279\u6CE8\u6765\u6E90\u3011${thread.sourceTag}`);
+  if (thread.pdfAnchor) {
+    sections.push(`\u3010PDF \u5B9A\u4F4D\u3011${thread.pdfAnchor.pdfPath} \u7B2C ${thread.pdfAnchor.page} \u9875`);
+  }
+  if (thread.imagePath) sections.push(`\u3010\u6846\u9009\u622A\u56FE\u3011${thread.imagePath}`);
+  if (thread.quote) sections.push(`\u3010\u9009\u4E2D\u539F\u6587\u3011
+${thread.quote}`);
+  if (docContext) sections.push(docContext);
+  sections.push(`\u3010\u5F53\u524D\u5BF9\u8BDD\u8BB0\u5F55\u3011
+${historyLines.join("\n")}`);
+  sections.push("\u8BF7\u76F4\u63A5\u9488\u5BF9\u6700\u65B0\u63D0\u95EE\u56DE\u590D\uFF08\u4E0D\u8981\u91CD\u590D Callout \u5934\u90E8\u6216\u4F5C\u8005\u524D\u7F00\uFF09\u3002");
+  const baseUserText = sections.join("\n\n");
+  const timeoutMs = Math.max(15, profile.timeoutSeconds || 90) * 1e3;
+  try {
+    if (profile.mode === "local-cli") {
+      const fullStdin = `${settings.agentSystemPrompt.trim()}
+
+---
+
+${baseUserText}
+`;
+      const rawOut = await streamLocalCli(
+        profile.cliCommand.trim(),
+        parseCommandArgs(profile.cliArgs),
+        fullStdin,
+        getVaultBasePath(app),
+        timeoutMs,
+        controller.signal,
+        (chunk) => {
+          state.status = "streaming";
+          state.content += chunk;
+          emit(false);
+        }
+      );
+      state.content = sanitizeReplyMarkdown(rawOut);
+      state.status = "done";
+      emit(true);
+      return {
+        finalMarkdown: attachSourcesTail(state.content, state.sources, settings.appendSourcesLine),
+        state
+      };
+    }
+    const endpoint = normalizeChatCompletionsUrl(profile.baseUrl);
+    if (!profile.model.trim()) throw new Error(`\u9884\u8BBE\u300C${profile.name}\u300D\u672A\u586B\u5199\u6A21\u578B ID\u3002`);
+    const headers = {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream, application/json"
+    };
+    if (profile.apiKey.trim()) headers.Authorization = `Bearer ${profile.apiKey.trim()}`;
+    let imageDataUrl = null;
+    if (thread.imagePath && profile.sendImages) {
+      imageDataUrl = await readImageAsDataUrl(app, thread.imagePath);
+    }
+    const userMessageContent = imageDataUrl ? [
+      { type: "text", text: baseUserText },
+      { type: "image_url", image_url: { url: imageDataUrl } }
+    ] : baseUserText;
+    const allowVault = opts.allowVaultTool ?? settings.enableVaultSearchTool;
+    const allowWeb = opts.allowWebTool ?? settings.enableWebSearchTool;
+    const tools = buildToolDefinitions(allowVault, allowWeb);
+    const maxRounds = Math.max(1, Math.min(settings.maxToolRounds || 3, 5));
+    const messages = [
+      { role: "system", content: settings.agentSystemPrompt.trim() },
+      { role: "user", content: userMessageContent }
+    ];
+    let toolsSupported = tools.length > 0;
+    let finalAnswerText = "";
+    for (let round = 0; round <= maxRounds; round++) {
+      const payload = {
+        model: profile.model.trim(),
+        stream: true,
+        messages
+      };
+      if (toolsSupported && round < maxRounds) {
+        payload.tools = tools;
+        payload.tool_choice = "auto";
+      }
+      let turnRes;
+      try {
+        turnRes = await streamOpenAiChatTurn(
+          endpoint,
+          headers,
+          payload,
+          timeoutMs,
+          controller.signal,
+          (delta) => {
+            if (delta.reasoning) {
+              state.reasoning += delta.reasoning;
+              if (state.status !== "streaming") state.status = "thinking";
+              emit(false);
+            }
+            if (delta.content) {
+              state.status = "streaming";
+              state.content += delta.content;
+              emit(false);
+            }
+          }
+        );
+      } catch (err) {
+        const status = err.status;
+        const rawBody = err.rawBody ?? "";
+        if (toolsSupported && round === 0 && (status === 400 || status === 422) && /tool|function|unsupported|not support/i.test(rawBody)) {
+          toolsSupported = false;
+          const latestQ = thread.replies[thread.replies.length - 1]?.body ?? thread.quote;
+          if (allowVault && latestQ) {
+            const step = {
+              id: `step-pre-${Date.now()}`,
+              tool: "search_vault",
+              query: latestQ.slice(0, 40),
+              status: "running"
+            };
+            state.toolSteps.push(step);
+            emit(true);
+            const preHits = await searchVaultNotes(app, `${thread.quote} ${latestQ}`, 3, thread.filePath);
+            step.status = "done";
+            step.summary = `\u547D\u4E2D ${preHits.length} \u7BC7`;
+            preHits.forEach((h) => sourcesSet.add(`[[${h.basename}]]`));
+            emit(true);
+            if (preHits.length > 0) {
+              messages.push({
+                role: "system",
+                content: "\u3010\u81EA\u52A8\u9884\u68C0\u7D22\u5230\u7684\u77E5\u8BC6\u5E93\u76F8\u5173\u7247\u6BB5\u3011\n" + preHits.map((h) => `- [[${h.basename}]] (L${h.line}): ${h.snippet}`).join("\n")
+              });
+            }
+          }
+          continue;
+        }
+        throw err;
+      }
+      if (turnRes.toolCalls.length === 0) {
+        finalAnswerText = turnRes.content;
+        break;
+      }
+      messages.push({
+        role: "assistant",
+        content: turnRes.content || null,
+        tool_calls: turnRes.toolCalls.map((tc) => ({
+          id: tc.id,
+          type: "function",
+          function: { name: tc.name, arguments: tc.arguments || "{}" }
+        }))
+      });
+      if (turnRes.content.trim().length < 40) {
+        state.content = "";
+      }
+      for (const tc of turnRes.toolCalls) {
+        let parsedArgs = {};
+        try {
+          parsedArgs = JSON.parse(tc.arguments || "{}");
+        } catch {
+          parsedArgs = {};
+        }
+        const toolName = tc.name;
+        const queryLabel = toolName === "read_note" ? String(parsedArgs.path ?? "") : String(parsedArgs.query ?? "");
+        const step = {
+          id: tc.id,
+          tool: toolName === "read_note" || toolName === "search_web" ? toolName : "search_vault",
+          query: queryLabel.slice(0, 48),
+          status: "running"
+        };
+        state.toolSteps.push(step);
+        state.status = "thinking";
+        emit(true);
+        let toolOutput = "";
+        try {
+          if (tc.name === "search_vault") {
+            const hits = await searchVaultNotes(
+              app,
+              String(parsedArgs.query ?? ""),
+              Number(parsedArgs.limit ?? 5),
+              thread.filePath
+            );
+            hits.forEach((h) => sourcesSet.add(`[[${h.basename}]]`));
+            step.status = "done";
+            step.summary = hits.length > 0 ? `\u547D\u4E2D ${hits.length} \u7BC7` : "\u65E0\u76F4\u63A5\u547D\u4E2D";
+            toolOutput = hits.length === 0 ? "\u672A\u5728\u672C\u5730\u77E5\u8BC6\u5E93\u627E\u5230\u76F4\u63A5\u5339\u914D\u7ED3\u679C\u3002" : hits.map((h) => `- \u8DEF\u5F84: ${h.path} (\u7B2C ${h.line} \u884C)
+  \u7247\u6BB5: ${h.snippet}`).join("\n");
+          } else if (tc.name === "read_note") {
+            const slice = await readVaultNoteSlice(
+              app,
+              String(parsedArgs.path ?? ""),
+              Number(parsedArgs.start_line ?? 1),
+              Number(parsedArgs.end_line ?? 60)
+            );
+            if (slice) {
+              sourcesSet.add(`[[${slice.basename}]]`);
+              step.status = "done";
+              step.summary = `\u5DF2\u8BFB ${slice.basename}`;
+              toolOutput = slice.text;
+            } else {
+              step.status = "done";
+              step.summary = "\u672A\u627E\u5230\u6587\u4EF6";
+              toolOutput = "\u627E\u4E0D\u5230\u6307\u5B9A\u7B14\u8BB0\u8DEF\u5F84\u3002";
+            }
+          } else if (tc.name === "search_web") {
+            const webHits = await executeWebSearch(String(parsedArgs.query ?? ""), settings);
+            webHits.slice(0, 3).forEach((w) => {
+              const safeUrl = w.url.trim().replace(/\s+/g, "%20");
+              const safeTitle = w.title.replace(/[\[\]*\r\n]+/g, " ").trim().slice(0, 32) || "\u53C2\u8003\u7F51\u9875";
+              if (safeUrl) sourcesSet.add(`[${safeTitle}](${safeUrl})`);
+            });
+            step.status = "done";
+            step.summary = webHits.length > 0 ? `\u83B7\u53D6 ${webHits.length} \u6761\u7ED3\u679C` : "\u65E0\u7ED3\u679C";
+            toolOutput = webHits.length === 0 ? "\u8054\u7F51\u68C0\u7D22\u672A\u8FD4\u56DE\u6709\u6548\u7ED3\u679C\uFF0C\u8BF7\u8BF4\u660E\u4FE1\u606F\u8FB9\u754C\u3002" : webHits.map((w) => `- [${w.source}] ${w.title}
+  URL: ${w.url}
+  \u6458\u8981: ${w.snippet}`).join("\n");
+          } else {
+            step.status = "error";
+            step.summary = "\u672A\u77E5\u5DE5\u5177";
+            toolOutput = `\u672A\u77E5\u5DE5\u5177\uFF1A${tc.name}`;
+          }
+        } catch (toolErr) {
+          step.status = "error";
+          step.summary = "\u8C03\u7528\u5931\u8D25";
+          toolOutput = `\u5DE5\u5177\u8C03\u7528\u5931\u8D25\uFF1A${toolErr instanceof Error ? toolErr.message : String(toolErr)}`;
+        }
+        emit(true);
+        messages.push({
+          role: "tool",
+          tool_call_id: tc.id,
+          content: toolOutput
+        });
+      }
+    }
+    const cleanBody = sanitizeReplyMarkdown(finalAnswerText || state.content);
+    if (!cleanBody) {
+      throw new Error("\u6A21\u578B\u672A\u8FD4\u56DE\u6709\u6548\u6587\u672C\u5185\u5BB9\u3002");
+    }
+    state.content = cleanBody;
+    state.status = "done";
+    emit(true);
+    return {
+      finalMarkdown: attachSourcesTail(cleanBody, state.sources, settings.appendSourcesLine),
+      state
+    };
+  } catch (err) {
+    if (err instanceof Error && err.message === "ABORTED") {
+      state.status = "aborted";
+      emit(true);
+      const partial = sanitizeReplyMarkdown(state.content);
+      return {
+        finalMarkdown: partial ? attachSourcesTail(`${partial}
+
+*\uFF08\u5DF2\u624B\u52A8\u4E2D\u6B62\u751F\u6210\uFF09*`, state.sources, settings.appendSourcesLine) : "",
+        state
+      };
+    }
+    state.status = "error";
+    state.error = err instanceof Error ? err.message : String(err);
+    emit(true);
+    throw err;
+  }
+}
+function attachSourcesTail(body, sources, enabled) {
+  if (!enabled || sources.length === 0) return body;
+  const unique = Array.from(new Set(sources)).slice(0, 5);
+  return `${body}
+
+*\u53C2\u8003\u6765\u6E90\uFF1A${unique.join(" \xB7 ")}*`;
+}
 async function testApiProfileConnection(app, profile, systemPrompt) {
   return executePromptWithProfile(
     app,
     profile,
     systemPrompt,
-    "\u8BF7\u7528\u4E00\u53E5\u8BDD\u56DE\u590D\uFF1A\u6D4B\u8BD5\u8FDE\u63A5\u6210\u529F\uFF0C\u5E76\u9644\u5E26\u516C\u5F0F $v \\in \\mathbb{R}^2$\u3002",
+    "\u8BF7\u7528\u4E00\u53E5\u8BDD\u56DE\u590D\uFF1A\u6D41\u5F0F\u8FDE\u63A5\u6B63\u5E38\uFF0C\u5E76\u9644\u5E26\u516C\u5F0F $v \\in \\mathbb{R}^2$\u3002",
     null
   );
 }
@@ -1340,7 +2123,7 @@ function buildExternalAgentPrompt(settings, threads, scopeLabel) {
 }
 
 // src/index-manager.ts
-var import_obsidian2 = require("obsidian");
+var import_obsidian3 = require("obsidian");
 var AnnotationIndexManager = class {
   app;
   getSettings;
@@ -1422,7 +2205,7 @@ var AnnotationIndexManager = class {
     const existing = this.threadsByFile.get(oldPath);
     if (existing) {
       this.threadsByFile.delete(oldPath);
-      if (file instanceof import_obsidian2.TFile && file.extension.toLowerCase() === "md") {
+      if (file instanceof import_obsidian3.TFile && file.extension.toLowerCase() === "md") {
         void this.refreshFile(file);
       } else {
         this.emitChange();
@@ -1492,7 +2275,7 @@ var AnnotationIndexManager = class {
     this.writingInbox = true;
     try {
       const existing = this.app.vault.getAbstractFileByPath(inboxPath);
-      if (existing instanceof import_obsidian2.TFile) {
+      if (existing instanceof import_obsidian3.TFile) {
         const oldText = await this.app.vault.read(existing);
         if (this.stripVolatileTimestamp(oldText) === this.stripVolatileTimestamp(markdown)) {
           return;
@@ -1639,7 +2422,7 @@ var AnnotationIndexManager = class {
 };
 
 // src/markdown-bridge.ts
-var import_obsidian3 = require("obsidian");
+var import_obsidian4 = require("obsidian");
 var import_view = require("@codemirror/view");
 var import_state = require("@codemirror/state");
 var THREAD_ID_EXTRACT_RE = /(?:〔|\[|ID\s*[：:]\s*|#)(ca-[a-z0-9-]+)(?:〕|\])?/i;
@@ -1675,14 +2458,14 @@ function captureActiveMarkdownSelection(app, doc = document) {
     const startEl2 = startNode2.nodeType === Node.ELEMENT_NODE ? startNode2 : startNode2.parentElement;
     if (startEl2) {
       for (const leaf of app.workspace.getLeavesOfType("markdown")) {
-        if (leaf.view instanceof import_obsidian3.MarkdownView && leaf.view.containerEl.contains(startEl2)) {
+        if (leaf.view instanceof import_obsidian4.MarkdownView && leaf.view.containerEl.contains(startEl2)) {
           targetView = leaf.view;
           break;
         }
       }
     }
   }
-  const view = targetView ?? app.workspace.getActiveViewOfType(import_obsidian3.MarkdownView);
+  const view = targetView ?? app.workspace.getActiveViewOfType(import_obsidian4.MarkdownView);
   if (!view || !view.file) return null;
   const viewDoc = view.containerEl.ownerDocument;
   const mode = view.getMode();
@@ -1710,7 +2493,7 @@ function captureActiveMarkdownSelection(app, doc = document) {
   if (!startEl) return null;
   const previewRoot = view.containerEl.querySelector(".markdown-preview-view");
   if (!previewRoot || !previewRoot.contains(startEl)) return null;
-  if (startEl.closest('.callout[data-callout="comment"], .ca-floating-trigger, .ca-hover-popover')) {
+  if (startEl.closest('.callout[data-callout="comment"], .ca-floating-trigger, .ca-hover-popover, .ca-chat-popover')) {
     return null;
   }
   const selectedText = previewSel.toString().trim();
@@ -1913,29 +2696,34 @@ function processReadingViewElement(el, ctx, callbacks) {
     const titleBar = callout.querySelector(".callout-title");
     if (titleBar && threadId) {
       const actions = titleBar.createSpan({ cls: "ca-callout-actions" });
+      const chatBtn = actions.createEl("button", {
+        cls: "ca-callout-action-btn ca-callout-action-agent",
+        text: "\u5BF9\u8BDD",
+        attr: { type: "button", title: "\u5C31\u5730\u5C55\u5F00\u5373\u65F6\u5BF9\u8BDD\u6D6E\u7A97" }
+      });
+      chatBtn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const r = titleBar.getBoundingClientRect();
+        callbacks.onOpenThreadInPopover(
+          threadId,
+          { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+          callout.ownerDocument
+        );
+      });
       const sidebarBtn = actions.createEl("button", {
         cls: "ca-callout-action-btn",
-        text: "\u56DE\u590D / \u4FA7\u680F",
-        attr: { type: "button", title: "\u5728\u4FA7\u8FB9\u680F\u6253\u5F00\u5E76\u56DE\u590D\u6B64\u6279\u6CE8" }
+        text: "\u4FA7\u680F",
+        attr: { type: "button", title: "\u5728\u4FA7\u8FB9\u680F\u5B9A\u4F4D\u6B64\u6279\u6CE8" }
       });
       sidebarBtn.addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
         callbacks.onOpenThreadInSidebar(ctx.sourcePath, threadId);
       });
-      const agentBtn = actions.createEl("button", {
-        cls: "ca-callout-action-btn ca-callout-action-agent",
-        text: "Agent",
-        attr: { type: "button", title: "\u8C03\u7528\u5185\u7F6E Agent \u76F4\u63A5\u56DE\u590D\u6B64\u6279\u6CE8" }
-      });
-      agentBtn.addEventListener("click", (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        callbacks.onQuickAgentReply(ctx.sourcePath, threadId);
-      });
       const resolveBtn = actions.createEl("button", {
         cls: "ca-callout-action-btn",
-        text: status === "resolved" ? "\u91CD\u5F00" : "\u5DF2\u89E3\u51B3",
+        text: status === "resolved" ? "\u91CD\u5F00" : "\u89E3\u51B3",
         attr: { type: "button", title: status === "resolved" ? "\u91CD\u65B0\u6253\u5F00\u6B64\u6279\u6CE8" : "\u6807\u8BB0\u4E3A\u5DF2\u89E3\u51B3\uFF08\u4FDD\u7559\u6298\u53E0\u5757\uFF09" }
       });
       resolveBtn.addEventListener("click", (ev) => {
@@ -2071,7 +2859,7 @@ function wrapTextInContainerBeforeNode(container, stopBeforeNode, quote, status,
 }
 async function jumpToMarkdownThread(app, thread) {
   const file = app.vault.getAbstractFileByPath(thread.filePath);
-  if (!(file instanceof import_obsidian3.TFile)) return;
+  if (!(file instanceof import_obsidian4.TFile)) return;
   let targetLeaf = app.workspace.getLeavesOfType("markdown").find((leaf) => leaf.view.file?.path === file.path);
   if (!targetLeaf) {
     targetLeaf = app.workspace.getLeaf(false);
@@ -2080,7 +2868,7 @@ async function jumpToMarkdownThread(app, thread) {
     app.workspace.setActiveLeaf(targetLeaf, { focus: true });
   }
   const view = targetLeaf.view;
-  if (!(view instanceof import_obsidian3.MarkdownView)) return;
+  if (!(view instanceof import_obsidian4.MarkdownView)) return;
   const targetLine = Math.max(0, thread.startLine - 1);
   if (view.getMode() === "source") {
     view.editor.setCursor({ line: targetLine, ch: 0 });
@@ -2120,7 +2908,7 @@ var MarkdownSelectionController = class {
     const onPointerUp = (ev) => {
       if (ev.button !== 0) return;
       const targetEl = ev.target instanceof Element ? ev.target : ev.target?.parentElement ?? null;
-      if (targetEl?.closest(".ca-floating-trigger, .ca-hover-popover")) return;
+      if (targetEl?.closest(".ca-floating-trigger, .ca-hover-popover, .ca-chat-popover")) return;
       if (targetEl?.closest(".pdf-container, .pdf-viewer-container, .pdf-embed")) {
         this.hideButton();
         return;
@@ -2145,7 +2933,7 @@ var MarkdownSelectionController = class {
       ev.preventDefault();
       ev.stopPropagation();
       this.hideButton();
-      const menu = new import_obsidian3.Menu();
+      const menu = new import_obsidian4.Menu();
       menu.addItem((item) => {
         item.setTitle("\u6DFB\u52A0\u539F\u4F4D\u534F\u4F5C\u6279\u6CE8").setIcon("message-square-plus").onClick(() => this.callbacks.onTriggerNewAnnotation(captured));
       });
@@ -2290,21 +3078,23 @@ var MarkdownSelectionController = class {
     pop.addEventListener("mouseleave", () => this.scheduleHoverHide());
     const head = doc.createElement("div");
     head.className = "ca-hover-head";
-    const statusBadge = doc.createElement("span");
-    statusBadge.className = `ca-status-pill ca-pill-${thread.status}`;
-    statusBadge.textContent = statusToLabel(thread.status);
-    const catBadge = doc.createElement("span");
-    catBadge.className = `ca-cat-pill ca-cat-pill-${thread.category}`;
-    catBadge.textContent = categoryToLabel(thread.category);
+    const catDot = doc.createElement("span");
+    catDot.className = `ca-dot ca-dot-cat-${thread.category}`;
+    const catText = doc.createElement("span");
+    catText.className = "ca-hover-cat";
+    catText.textContent = categoryToLabel(thread.category);
+    const statusText = doc.createElement("span");
+    statusText.className = `ca-hover-status is-${thread.status}`;
+    statusText.textContent = statusToLabel(thread.status);
     const countSpan = doc.createElement("span");
     countSpan.className = "ca-hover-count";
-    countSpan.textContent = `${thread.replies.length} \u6761\u5BF9\u8BDD`;
-    head.append(statusBadge, catBadge, countSpan);
+    countSpan.textContent = `${thread.replies.length} \u6761`;
+    head.append(catDot, catText, statusText, countSpan);
     pop.appendChild(head);
     if (thread.quote) {
       const q = doc.createElement("div");
       q.className = "ca-hover-quote";
-      q.textContent = thread.quote.length > 100 ? `${thread.quote.slice(0, 100)}\u2026` : thread.quote;
+      q.textContent = thread.quote.length > 96 ? `${thread.quote.slice(0, 96)}\u2026` : thread.quote;
       pop.appendChild(q);
     }
     const recentReplies = thread.replies.slice(-2);
@@ -2312,36 +3102,41 @@ var MarkdownSelectionController = class {
       const item = doc.createElement("div");
       item.className = "ca-hover-reply";
       const author = doc.createElement("strong");
-      author.textContent = `${r.author}\uFF1A`;
+      author.textContent = `${r.author} `;
       const body = doc.createElement("span");
       const compact = r.body.replace(/\s+/g, " ");
-      body.textContent = compact.length > 120 ? `${compact.slice(0, 120)}\u2026` : compact;
+      body.textContent = compact.length > 110 ? `${compact.slice(0, 110)}\u2026` : compact;
       item.append(author, body);
       pop.appendChild(item);
     }
     const foot = doc.createElement("div");
     foot.className = "ca-hover-foot";
+    const chatBtn = doc.createElement("button");
+    chatBtn.type = "button";
+    chatBtn.className = "ca-ghost-btn is-accent";
+    chatBtn.textContent = "\u5C31\u5730\u5BF9\u8BDD";
+    chatBtn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const r = anchorEl.getBoundingClientRect();
+      this.hideHoverPopover();
+      this.callbacks.onOpenThreadInPopover(
+        thread.id,
+        { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+        doc
+      );
+    });
     const openBtn = doc.createElement("button");
     openBtn.type = "button";
-    openBtn.className = "ca-btn ca-btn-primary";
-    openBtn.textContent = "\u5C55\u5F00\u56DE\u590D";
+    openBtn.className = "ca-ghost-btn";
+    openBtn.textContent = "\u4FA7\u680F\u67E5\u770B";
     openBtn.addEventListener("click", (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
       this.hideHoverPopover();
       this.callbacks.onOpenThreadInSidebar(thread.filePath, thread.id);
     });
-    const agentBtn = doc.createElement("button");
-    agentBtn.type = "button";
-    agentBtn.className = "ca-btn ca-btn-agent";
-    agentBtn.textContent = "Agent \u56DE\u590D";
-    agentBtn.addEventListener("click", (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      this.hideHoverPopover();
-      this.callbacks.onQuickAgentReply(thread.filePath, thread.id);
-    });
-    foot.append(openBtn, agentBtn);
+    foot.append(chatBtn, openBtn);
     pop.appendChild(foot);
     doc.body.appendChild(pop);
     const rect = anchorEl.getBoundingClientRect();
@@ -2399,152 +3194,8 @@ var MarkdownSelectionController = class {
 };
 
 // src/modals.ts
-var import_obsidian4 = require("obsidian");
-var NewAnnotationModal = class extends import_obsidian4.Modal {
-  opts;
-  constructor(app, opts) {
-    super(app);
-    this.opts = opts;
-  }
-  onOpen() {
-    const { contentEl } = this;
-    contentEl.empty();
-    contentEl.addClass("ca-modal");
-    const header = contentEl.createDiv({ cls: "ca-modal-header" });
-    header.createEl("h3", { cls: "ca-modal-title", text: this.opts.title });
-    header.createDiv({ cls: "ca-modal-meta", text: this.opts.sourceLabel });
-    let selectedCategory = this.opts.defaultCategory ?? this.opts.settings.defaultCategory ?? "question";
-    const catRow = contentEl.createDiv({ cls: "ca-modal-cat-row" });
-    catRow.createSpan({ cls: "ca-modal-label", text: "\u5206\u7C7B" });
-    const catButtons = /* @__PURE__ */ new Map();
-    for (const cat of ALL_CATEGORIES) {
-      const btn = catRow.createEl("button", {
-        cls: `ca-cat-chip ca-cat-chip-${cat} ${selectedCategory === cat ? "is-active" : ""}`,
-        text: categoryToLabel(cat),
-        attr: { type: "button" }
-      });
-      btn.addEventListener("click", () => {
-        selectedCategory = cat;
-        catButtons.forEach((b, k) => b.classList.toggle("is-active", k === cat));
-      });
-      catButtons.set(cat, btn);
-    }
-    if (this.opts.cropPreviewDataUrl) {
-      const imgWrap = contentEl.createDiv({ cls: "ca-modal-image-preview" });
-      const img = imgWrap.createEl("img", {
-        attr: { src: this.opts.cropPreviewDataUrl, alt: "PDF \u6846\u9009\u622A\u56FE\u9884\u89C8" }
-      });
-      img.addClass("ca-modal-crop-img");
-    }
-    let currentQuote = this.opts.initialQuote;
-    let quoteInput = null;
-    if (this.opts.initialQuote || this.opts.cropPreviewDataUrl) {
-      const quoteSection = contentEl.createDiv({ cls: "ca-modal-quote-section" });
-      const quotePreviewRow = quoteSection.createDiv({ cls: "ca-modal-quote-bar" });
-      quotePreviewRow.createSpan({
-        cls: "ca-modal-quote-badge",
-        text: this.opts.cropPreviewDataUrl ? "\u6846\u9009\u533A\u6587\u5B57" : "\u9009\u4E2D\u539F\u6587"
-      });
-      const editToggle = quotePreviewRow.createEl("button", {
-        cls: "ca-modal-inline-toggle",
-        text: "\u5FAE\u8C03\u9009\u6587",
-        attr: { type: "button" }
-      });
-      const quoteDisplay = quoteSection.createDiv({
-        cls: "ca-modal-quote-preview",
-        text: this.opts.initialQuote || "\uFF08\u7EAF\u56FE\u50CF\u6846\u9009\uFF0C\u65E0\u8BC6\u522B\u6587\u5B57\uFF09"
-      });
-      quoteInput = quoteSection.createEl("textarea", {
-        cls: "ca-modal-quote-input is-hidden",
-        attr: { rows: "2", placeholder: "\u53EF\u5FAE\u8C03\u5F15\u7528\u7684\u9009\u6587\u5185\u5BB9\u2026" }
-      });
-      quoteInput.value = this.opts.initialQuote;
-      editToggle.addEventListener("click", () => {
-        const hiddenNow = quoteInput.classList.toggle("is-hidden");
-        quoteDisplay.classList.toggle("is-hidden", !hiddenNow);
-        editToggle.textContent = hiddenNow ? "\u5FAE\u8C03\u9009\u6587" : "\u5B8C\u6210\u7F16\u8F91";
-        if (!hiddenNow) {
-          quoteInput.focus();
-        } else {
-          currentQuote = quoteInput.value.trim();
-          quoteDisplay.setText(currentQuote || "\uFF08\u7EAF\u56FE\u50CF\u6846\u9009\uFF0C\u65E0\u8BC6\u522B\u6587\u5B57\uFF09");
-        }
-      });
-    }
-    const labelRow = contentEl.createDiv({ cls: "ca-modal-label-row" });
-    labelRow.createSpan({ cls: "ca-modal-label", text: "\u6279\u6CE8 / \u63D0\u95EE" });
-    labelRow.createSpan({ cls: "ca-modal-shortcut", text: "Ctrl + Enter \u4FDD\u5B58" });
-    const commentInput = contentEl.createEl("textarea", {
-      cls: "ca-modal-comment-input",
-      attr: {
-        rows: "4",
-        placeholder: "\u5199\u4E0B\u4F60\u7684\u7591\u95EE\u3001\u52D8\u8BEF\u3001\u7075\u611F\u6216\u5F85\u67E5\u8BC1\u5185\u5BB9\uFF08\u652F\u6301 Markdown \u4E0E $LaTeX$\uFF09\u2026"
-      }
-    });
-    let triggerAgentCheckbox = null;
-    let profileSelect = null;
-    const profiles = this.opts.settings.apiProfiles ?? [];
-    if (profiles.length > 0) {
-      const agentRow = contentEl.createDiv({ cls: "ca-modal-agent-row" });
-      const toggleLabel = agentRow.createEl("label", { cls: "ca-modal-checkbox-row" });
-      triggerAgentCheckbox = toggleLabel.createEl("input", { attr: { type: "checkbox" } });
-      toggleLabel.createSpan({ text: "\u4FDD\u5B58\u540E\u7ACB\u5373\u8C03\u7528\u5185\u7F6E Agent \u56DE\u590D" });
-      profileSelect = agentRow.createEl("select", { cls: "ca-modal-profile-select" });
-      for (const p of profiles) {
-        const opt = profileSelect.createEl("option", { value: p.id, text: p.name });
-        if (p.id === this.opts.settings.activeProfileId) {
-          opt.selected = true;
-        }
-      }
-    }
-    const footer = contentEl.createDiv({ cls: "ca-modal-footer" });
-    const cancelBtn = footer.createEl("button", { text: "\u53D6\u6D88", attr: { type: "button" } });
-    const submitBtn = footer.createEl("button", {
-      cls: "mod-cta",
-      text: "\u4FDD\u5B58\u6279\u6CE8",
-      attr: { type: "button" }
-    });
-    const doSubmit = async () => {
-      const comment = commentInput.value.trim();
-      const quote = (quoteInput ? quoteInput.value : currentQuote).trim();
-      if (!comment) {
-        commentInput.focus();
-        commentInput.addClass("ca-input-shake");
-        window.setTimeout(() => commentInput.removeClass("ca-input-shake"), 350);
-        return;
-      }
-      submitBtn.disabled = true;
-      submitBtn.textContent = "\u4FDD\u5B58\u4E2D\u2026";
-      try {
-        await this.opts.onSubmit({
-          quote,
-          comment,
-          category: selectedCategory,
-          triggerAgent: !!triggerAgentCheckbox?.checked,
-          profileId: profileSelect?.value || void 0
-        });
-        this.close();
-      } catch (err) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "\u4FDD\u5B58\u6279\u6CE8";
-        console.error("[collab-annotations] submit modal error:", err);
-      }
-    };
-    cancelBtn.addEventListener("click", () => this.close());
-    submitBtn.addEventListener("click", () => void doSubmit());
-    commentInput.addEventListener("keydown", (ev) => {
-      if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") {
-        ev.preventDefault();
-        void doSubmit();
-      }
-    });
-    window.setTimeout(() => commentInput.focus(), 30);
-  }
-  onClose() {
-    this.contentEl.empty();
-  }
-};
-var AdoptReplyModal = class extends import_obsidian4.Modal {
+var import_obsidian5 = require("obsidian");
+var AdoptReplyModal = class extends import_obsidian5.Modal {
   thread;
   initialText;
   onConfirm;
@@ -2561,20 +3212,20 @@ var AdoptReplyModal = class extends import_obsidian4.Modal {
     contentEl.createEl("h3", { cls: "ca-modal-title", text: "\u91C7\u7EB3\u5EFA\u8BAE\u5E76\u5199\u56DE\u6B63\u6587" });
     contentEl.createDiv({
       cls: "ca-modal-meta",
-      text: `${this.thread.filePath} \xB7 \u3014${this.thread.id}\u3015`
+      text: `${this.thread.filePath} \xB7 ${this.thread.id}`
     });
     const hasQuote = !!this.thread.quote.trim();
     let mode = hasQuote ? "replace-quote" : "insert-below";
-    const modeRow = contentEl.createDiv({ cls: "ca-modal-mode-row" });
+    const modeRow = contentEl.createDiv({ cls: "ca-modal-seg" });
     const replaceBtn = modeRow.createEl("button", {
-      cls: `ca-chip ${mode === "replace-quote" ? "is-active" : ""}`,
+      cls: `ca-modal-seg-btn ${mode === "replace-quote" ? "is-active" : ""}`,
       text: "\u66FF\u6362\u9009\u4E2D\u539F\u6587",
       attr: { type: "button" }
     });
     replaceBtn.disabled = !hasQuote;
     const insertBtn = modeRow.createEl("button", {
-      cls: `ca-chip ${mode === "insert-below" ? "is-active" : ""}`,
-      text: "\u63D2\u5165\u5230\u6BB5\u843D\u4E0B\u65B9",
+      cls: `ca-modal-seg-btn ${mode === "insert-below" ? "is-active" : ""}`,
+      text: "\u63D2\u5165\u6BB5\u843D\u4E0B\u65B9",
       attr: { type: "button" }
     });
     replaceBtn.addEventListener("click", () => {
@@ -2588,28 +3239,28 @@ var AdoptReplyModal = class extends import_obsidian4.Modal {
       replaceBtn.classList.remove("is-active");
     });
     if (hasQuote) {
-      const diffBefore = contentEl.createDiv({ cls: "ca-diff-box ca-diff-before" });
-      diffBefore.createDiv({ cls: "ca-diff-label", text: "\u539F\u9009\u6587\uFF08\u5C06\u88AB\u66FF\u6362\u6216\u4FDD\u7559\u4E8E\u4E0A\u65B9\uFF09" });
+      const diffBefore = contentEl.createDiv({ cls: "ca-diff-box" });
+      diffBefore.createDiv({ cls: "ca-diff-label", text: "\u539F\u9009\u6587" });
       diffBefore.createDiv({ cls: "ca-diff-text", text: this.thread.quote });
     }
     contentEl.createDiv({
       cls: "ca-modal-label",
-      text: "\u5199\u56DE\u6B63\u6587\u7684\u6700\u7EC8\u6587\u672C\uFF08\u53EF\u5728\u5199\u56DE\u524D\u7CBE\u7B80\u6216\u5FAE\u8C03\uFF09"
+      text: "\u5199\u56DE\u6B63\u6587\u7684\u6700\u7EC8\u6587\u672C"
     });
     const textArea = contentEl.createEl("textarea", {
-      cls: "ca-modal-comment-input",
+      cls: "ca-modal-textarea",
       attr: { rows: "5" }
     });
     textArea.value = this.initialText;
     const resolveRow = contentEl.createEl("label", { cls: "ca-modal-checkbox-row" });
     const resolveCheck = resolveRow.createEl("input", { attr: { type: "checkbox" } });
     resolveCheck.checked = true;
-    resolveRow.createSpan({ text: "\u5199\u56DE\u540E\u81EA\u52A8\u5C06\u6B64\u6279\u6CE8\u6807\u8BB0\u4E3A\u300C\u5DF2\u89E3\u51B3\u300D\uFF08\u539F\u4F4D\u4FDD\u7559\u6298\u53E0\u8BB0\u5F55\uFF09" });
+    resolveRow.createSpan({ text: "\u5199\u56DE\u540E\u5C06\u8BE5\u6279\u6CE8\u6807\u8BB0\u4E3A\u300C\u5DF2\u89E3\u51B3\u300D" });
     const footer = contentEl.createDiv({ cls: "ca-modal-footer" });
     const cancelBtn = footer.createEl("button", { text: "\u53D6\u6D88", attr: { type: "button" } });
     const applyBtn = footer.createEl("button", {
       cls: "mod-cta",
-      text: "\u786E\u8BA4\u5199\u56DE\u6B63\u6587",
+      text: "\u786E\u8BA4\u5199\u56DE",
       attr: { type: "button" }
     });
     cancelBtn.addEventListener("click", () => this.close());
@@ -2629,7 +3280,7 @@ var AdoptReplyModal = class extends import_obsidian4.Modal {
     this.contentEl.empty();
   }
 };
-var ExportAnnotationsModal = class extends import_obsidian4.Modal {
+var ExportAnnotationsModal = class extends import_obsidian5.Modal {
   defaultPath;
   hasCurrentDoc;
   onExport;
@@ -2644,20 +3295,24 @@ var ExportAnnotationsModal = class extends import_obsidian4.Modal {
     contentEl.empty();
     contentEl.addClass("ca-modal");
     contentEl.createEl("h3", { cls: "ca-modal-title", text: "\u5BFC\u51FA\u6279\u6CE8\u6C47\u603B\u62A5\u544A" });
-    contentEl.createDiv({ cls: "ca-modal-label", text: "\u5BFC\u51FA\u8303\u56F4" });
-    const scopeSel = contentEl.createEl("select", { cls: "ca-modal-select" });
+    const grid = contentEl.createDiv({ cls: "ca-modal-grid" });
+    const scopeWrap = grid.createDiv();
+    scopeWrap.createDiv({ cls: "ca-modal-label", text: "\u5BFC\u51FA\u8303\u56F4" });
+    const scopeSel = scopeWrap.createEl("select", { cls: "ca-modal-select" });
     if (this.hasCurrentDoc) {
-      scopeSel.createEl("option", { value: "current", text: "\u4EC5\u5F53\u524D\u6587\u6863 / \u5F53\u524D PDF" });
+      scopeSel.createEl("option", { value: "current", text: "\u4EC5\u5F53\u524D\u6587\u6863" });
     }
-    scopeSel.createEl("option", { value: "all", text: "\u6574\u4E2A\u77E5\u8BC6\u5E93\u5168\u90E8\u6279\u6CE8" });
-    contentEl.createDiv({ cls: "ca-modal-label", text: "\u72B6\u6001\u7B5B\u9009" });
-    const statusSel = contentEl.createEl("select", { cls: "ca-modal-select" });
+    scopeSel.createEl("option", { value: "all", text: "\u5168\u5E93\u5168\u90E8\u6279\u6CE8" });
+    const statusWrap = grid.createDiv();
+    statusWrap.createDiv({ cls: "ca-modal-label", text: "\u72B6\u6001\u7B5B\u9009" });
+    const statusSel = statusWrap.createEl("select", { cls: "ca-modal-select" });
     statusSel.createEl("option", { value: "all", text: "\u5168\u90E8\u72B6\u6001" });
     ["open", "replied", "resolved"].forEach((st) => {
       statusSel.createEl("option", { value: st, text: statusToLabel(st) });
     });
-    contentEl.createDiv({ cls: "ca-modal-label", text: "\u5206\u7C7B\u7B5B\u9009" });
-    const catSel = contentEl.createEl("select", { cls: "ca-modal-select" });
+    const catWrap = grid.createDiv();
+    catWrap.createDiv({ cls: "ca-modal-label", text: "\u5206\u7C7B\u7B5B\u9009" });
+    const catSel = catWrap.createEl("select", { cls: "ca-modal-select" });
     catSel.createEl("option", { value: "all", text: "\u5168\u90E8\u5206\u7C7B" });
     ALL_CATEGORIES.forEach((c) => {
       catSel.createEl("option", { value: c, text: categoryToLabel(c) });
@@ -2667,7 +3322,7 @@ var ExportAnnotationsModal = class extends import_obsidian4.Modal {
       cls: "ca-modal-text-input",
       attr: { type: "text", value: "\u6279\u6CE8\u6C47\u603B\u4E0E\u95EE\u7B54\u590D\u76D8\u62A5\u544A" }
     });
-    contentEl.createDiv({ cls: "ca-modal-label", text: "\u8F93\u51FA\u8DEF\u5F84\uFF08\u5E93\u5185\u76F8\u5BF9\u8DEF\u5F84\uFF0C\u7981\u6B62\u4E0B\u5212\u7EBF\uFF09" });
+    contentEl.createDiv({ cls: "ca-modal-label", text: "\u8F93\u51FA\u8DEF\u5F84\uFF08\u5E93\u5185\u76F8\u5BF9\u8DEF\u5F84\uFF09" });
     const pathInput = contentEl.createEl("input", {
       cls: "ca-modal-text-input",
       attr: { type: "text", value: this.defaultPath || "\u89C6\u56FE/\u6279\u6CE8\u6C47\u603B\u62A5\u544A.md" }
@@ -2676,7 +3331,7 @@ var ExportAnnotationsModal = class extends import_obsidian4.Modal {
     const cancelBtn = footer.createEl("button", { text: "\u53D6\u6D88", attr: { type: "button" } });
     const exportBtn = footer.createEl("button", {
       cls: "mod-cta",
-      text: "\u751F\u6210\u5E76\u6253\u5F00\u62A5\u544A",
+      text: "\u751F\u6210\u5E76\u6253\u5F00",
       attr: { type: "button" }
     });
     cancelBtn.addEventListener("click", () => this.close());
@@ -2702,7 +3357,7 @@ var ExportAnnotationsModal = class extends import_obsidian4.Modal {
     this.contentEl.empty();
   }
 };
-var ConfirmDeleteModal = class extends import_obsidian4.Modal {
+var ConfirmDeleteModal = class extends import_obsidian5.Modal {
   message;
   titleText;
   onConfirm;
@@ -2741,11 +3396,11 @@ var ConfirmDeleteModal = class extends import_obsidian4.Modal {
 };
 
 // src/pdf-bridge.ts
-var import_obsidian5 = require("obsidian");
+var import_obsidian6 = require("obsidian");
 function getPdfFileForLeaf(leaf) {
   if (leaf.view.getViewType() !== "pdf") return null;
   const f = leaf.view.file;
-  return f instanceof import_obsidian5.TFile ? f : null;
+  return f instanceof import_obsidian6.TFile ? f : null;
 }
 function getPdfViewerForLeaf(leaf) {
   const view = leaf.view;
@@ -2907,7 +3562,7 @@ var PdfAnnotationController = class {
     const onMouseDown = (ev) => {
       if (ev.button !== 0) return;
       const targetEl = ev.target instanceof Element ? ev.target : ev.target?.parentElement ?? null;
-      if (targetEl?.closest(".ca-floating-trigger")) return;
+      if (targetEl?.closest(".ca-floating-trigger, .ca-chat-popover")) return;
       this.hideButton();
       const pageEl = targetEl?.closest(".page[data-page-number]");
       if (!pageEl) return;
@@ -2978,7 +3633,7 @@ var PdfAnnotationController = class {
       }
       if (ev.button !== 0) return;
       const targetEl = ev.target instanceof Element ? ev.target : ev.target?.parentElement ?? null;
-      if (targetEl?.closest(".ca-floating-trigger")) return;
+      if (targetEl?.closest(".ca-floating-trigger, .ca-chat-popover")) return;
       if (!targetEl?.closest(".pdf-container, .pdf-viewer-container, .pdf-embed")) return;
       this.scheduleTextSelectionCheck(doc);
     };
@@ -3434,12 +4089,856 @@ function extractTextInsideBox(pageEl, absBox) {
   return cleanPdfText(chunks.join(" ")).slice(0, 320);
 }
 
+// src/popover-chat.ts
+var import_obsidian7 = require("obsidian");
+function formatToolStepLabel(step) {
+  if (step.tool === "search_vault") return `\u68C0\u7D22\u77E5\u8BC6\u5E93\u300C${step.query || "\u76F8\u5173\u7B14\u8BB0"}\u300D`;
+  if (step.tool === "read_note") return `\u9605\u8BFB\u7B14\u8BB0\u300C${step.query || "\u5C40\u90E8\u5185\u5BB9"}\u300D`;
+  return `\u8054\u7F51\u68C0\u7D22\u300C${step.query || "\u5916\u90E8\u8D44\u6599"}\u300D`;
+}
+function getToolStepIcon(tool) {
+  if (tool === "search_vault") return "search";
+  if (tool === "read_note") return "book-open";
+  return "globe";
+}
+var AnchoredChatPopover = class {
+  app;
+  host;
+  doc;
+  win;
+  renderComp;
+  onClosed;
+  rootEl = null;
+  headerMetaEl = null;
+  catBtnEl = null;
+  headerRightEl = null;
+  quoteSectionEl = null;
+  scrollBodyEl = null;
+  repliesContainerEl = null;
+  streamContainerEl = null;
+  composerInputEl = null;
+  instantToggleBtn = null;
+  webToggleBtn = null;
+  modelBtnEl = null;
+  sendBtnEl = null;
+  mode;
+  draftOpts = null;
+  threadId = null;
+  selectedCategory;
+  currentQuote = "";
+  editingQuote = false;
+  selectedProfileId;
+  instantReplyOn;
+  allowWebTool;
+  isSubmitting = false;
+  // Preserve user expand/collapse state for reasoning & saved traces across 55ms stream ticks
+  liveReasoningExpanded = null;
+  expandedTraceKeys = /* @__PURE__ */ new Set();
+  lastRenderedReplySig = "";
+  lastStreamRenderAt = 0;
+  streamRenderTimer = null;
+  cleanups = [];
+  constructor(app, host, opts, onClosed) {
+    this.app = app;
+    this.host = host;
+    this.doc = opts.doc ?? document;
+    this.win = this.doc.defaultView ?? window;
+    this.onClosed = onClosed;
+    this.renderComp = new import_obsidian7.Component();
+    this.renderComp.load();
+    const settings = host.getSettings();
+    this.instantReplyOn = settings.autoInstantReply;
+    this.allowWebTool = settings.enableWebSearchTool;
+    this.selectedProfileId = resolveActiveProfile(settings)?.id;
+    if (opts.mode === "draft") {
+      this.mode = "draft";
+      this.draftOpts = opts;
+      this.currentQuote = opts.initialQuote ?? "";
+      this.selectedCategory = opts.defaultCategory ?? settings.defaultCategory ?? "question";
+    } else {
+      this.mode = "thread";
+      this.threadId = opts.threadId;
+      const existing = host.getThreadById(opts.threadId);
+      this.selectedCategory = existing?.category ?? settings.defaultCategory ?? "question";
+      this.currentQuote = existing?.quote ?? "";
+    }
+    this.mount(opts.anchorRect);
+  }
+  getActiveThreadId() {
+    return this.threadId;
+  }
+  mount(anchorRect) {
+    const root = this.doc.createElement("div");
+    root.className = "ca-chat-popover";
+    root.setAttribute("role", "dialog");
+    this.rootEl = root;
+    const header = root.createDiv({ cls: "ca-pop-header" });
+    const headerLeft = header.createDiv({ cls: "ca-pop-header-left" });
+    this.catBtnEl = headerLeft.createEl("button", {
+      cls: "ca-pop-cat-trigger",
+      attr: { type: "button", title: "\u5207\u6362\u6279\u6CE8\u5206\u7C7B" }
+    });
+    this.catBtnEl.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this.openCategoryMenu(ev);
+    });
+    this.headerMetaEl = headerLeft.createSpan({ cls: "ca-pop-meta" });
+    this.headerRightEl = header.createDiv({ cls: "ca-pop-header-right" });
+    this.setupDragHandle(header);
+    this.quoteSectionEl = root.createDiv({ cls: "ca-pop-quote-section" });
+    this.scrollBodyEl = root.createDiv({ cls: "ca-pop-body" });
+    this.repliesContainerEl = this.scrollBodyEl.createDiv({ cls: "ca-pop-replies" });
+    this.streamContainerEl = this.scrollBodyEl.createDiv({ cls: "ca-pop-live-slot" });
+    const composer = root.createDiv({ cls: "ca-pop-composer" });
+    this.composerInputEl = composer.createEl("textarea", {
+      cls: "ca-pop-textarea",
+      attr: { rows: "2" }
+    });
+    this.composerInputEl.addEventListener("input", () => this.autoGrowTextarea());
+    this.composerInputEl.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
+        ev.preventDefault();
+        void this.handleSubmit();
+      } else if (ev.key === "Escape") {
+        ev.preventDefault();
+        this.close();
+      }
+    });
+    const toolbar = composer.createDiv({ cls: "ca-pop-toolbar" });
+    const toolsLeft = toolbar.createDiv({ cls: "ca-pop-tools-left" });
+    this.instantToggleBtn = toolsLeft.createEl("button", {
+      cls: "ca-pop-micro-btn",
+      attr: { type: "button" }
+    });
+    this.instantToggleBtn.addEventListener("click", () => {
+      this.instantReplyOn = !this.instantReplyOn;
+      void this.host.onToggleInstantMode(this.instantReplyOn);
+      this.refreshComposerControls();
+    });
+    this.webToggleBtn = toolsLeft.createEl("button", {
+      cls: "ca-pop-micro-btn",
+      attr: { type: "button", title: "\u5F00\u5173\u672C\u8F6E\u81EA\u4E3B\u8054\u7F51\u68C0\u7D22" }
+    });
+    this.webToggleBtn.addEventListener("click", () => {
+      this.allowWebTool = !this.allowWebTool;
+      this.refreshComposerControls();
+    });
+    this.modelBtnEl = toolsLeft.createEl("button", {
+      cls: "ca-pop-model-trigger",
+      attr: { type: "button", title: "\u9009\u62E9\u6A21\u578B\u9884\u8BBE" }
+    });
+    this.modelBtnEl.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this.openModelMenu(ev);
+    });
+    const toolsRight = toolbar.createDiv({ cls: "ca-pop-tools-right" });
+    this.sendBtnEl = toolsRight.createEl("button", {
+      cls: "ca-pop-send-btn",
+      attr: { type: "button", title: "\u53D1\u9001\uFF08Enter\uFF09" }
+    });
+    this.sendBtnEl.addEventListener("click", () => {
+      const live = this.threadId ? this.host.getLiveStream(this.threadId) : void 0;
+      if (live && (live.status === "thinking" || live.status === "streaming")) {
+        live.abort();
+        return;
+      }
+      void this.handleSubmit();
+    });
+    this.doc.body.appendChild(root);
+    this.refreshHeader();
+    this.refreshQuoteSection();
+    this.refreshComposerControls();
+    this.syncBody(true);
+    this.positionNear(anchorRect);
+    const unsubStream = this.host.onStreamChange((changedId) => {
+      if (this.threadId && changedId === this.threadId) {
+        this.scheduleStreamRender();
+        this.refreshComposerControls();
+      }
+    });
+    const unsubIndex = this.host.onIndexChange(() => {
+      if (this.threadId) {
+        this.refreshHeader();
+        this.syncBody(false);
+      }
+    });
+    this.cleanups.push(unsubStream, unsubIndex);
+    const onGlobalKeyDown = (ev) => {
+      if (ev.key === "Escape") {
+        this.close();
+      }
+    };
+    const onGlobalMouseDown = (ev) => {
+      const target = ev.target instanceof Element ? ev.target : null;
+      if (!target) return;
+      if (target.closest(".ca-chat-popover, .menu, .modal-container")) return;
+      const live = this.threadId ? this.host.getLiveStream(this.threadId) : void 0;
+      const isStreaming = live && (live.status === "thinking" || live.status === "streaming");
+      const hasDraftText = (this.composerInputEl?.value.trim().length ?? 0) > 0;
+      if (!isStreaming && !hasDraftText) {
+        this.close();
+      }
+    };
+    this.doc.addEventListener("keydown", onGlobalKeyDown, true);
+    this.doc.addEventListener("mousedown", onGlobalMouseDown, true);
+    this.cleanups.push(() => {
+      this.doc.removeEventListener("keydown", onGlobalKeyDown, true);
+      this.doc.removeEventListener("mousedown", onGlobalMouseDown, true);
+    });
+    this.win.setTimeout(() => this.composerInputEl?.focus(), 30);
+  }
+  positionNear(anchorRect) {
+    const root = this.rootEl;
+    if (!root) return;
+    const vw = this.win.innerWidth;
+    const vh = this.win.innerHeight;
+    const width = Math.min(390, vw - 24);
+    const estHeight = this.mode === "thread" ? 420 : 250;
+    let left = Math.round((vw - width) / 2);
+    let top = Math.round(Math.max(48, (vh - estHeight) / 3));
+    if (anchorRect) {
+      left = Math.max(12, Math.min(anchorRect.left, vw - width - 12));
+      const belowTop = anchorRect.bottom + 10;
+      if (belowTop + estHeight <= vh - 16) {
+        top = belowTop;
+      } else if (anchorRect.top - estHeight - 10 >= 16) {
+        top = anchorRect.top - estHeight - 10;
+      } else {
+        top = Math.max(16, Math.min(anchorRect.top, vh - estHeight - 16));
+      }
+    }
+    root.style.left = `${left}px`;
+    root.style.top = `${top}px`;
+  }
+  setupDragHandle(handle) {
+    let dragging = false;
+    let offsetX = 0;
+    let offsetY = 0;
+    const onDown = (ev) => {
+      if (ev.button !== 0) return;
+      const target = ev.target instanceof Element ? ev.target : null;
+      if (target?.closest("button")) return;
+      if (!this.rootEl) return;
+      dragging = true;
+      const rect = this.rootEl.getBoundingClientRect();
+      offsetX = ev.clientX - rect.left;
+      offsetY = ev.clientY - rect.top;
+      this.rootEl.classList.add("is-dragging");
+      ev.preventDefault();
+    };
+    const onMove = (ev) => {
+      if (!dragging || !this.rootEl) return;
+      const vw = this.win.innerWidth;
+      const vh = this.win.innerHeight;
+      const w = this.rootEl.offsetWidth || 380;
+      const h = this.rootEl.offsetHeight || 240;
+      const nx = Math.max(8, Math.min(vw - w - 8, ev.clientX - offsetX));
+      const ny = Math.max(8, Math.min(vh - Math.min(h, 120) - 8, ev.clientY - offsetY));
+      this.rootEl.style.left = `${nx}px`;
+      this.rootEl.style.top = `${ny}px`;
+    };
+    const onUp = () => {
+      if (!dragging) return;
+      dragging = false;
+      this.rootEl?.classList.remove("is-dragging");
+    };
+    handle.addEventListener("mousedown", onDown);
+    this.doc.addEventListener("mousemove", onMove);
+    this.doc.addEventListener("mouseup", onUp);
+    this.cleanups.push(() => {
+      handle.removeEventListener("mousedown", onDown);
+      this.doc.removeEventListener("mousemove", onMove);
+      this.doc.removeEventListener("mouseup", onUp);
+    });
+  }
+  refreshHeader() {
+    const thread = this.threadId ? this.host.getThreadById(this.threadId) : void 0;
+    if (thread) {
+      this.selectedCategory = thread.category;
+    }
+    if (this.catBtnEl) {
+      this.catBtnEl.empty();
+      this.catBtnEl.createSpan({ cls: `ca-dot ca-dot-cat-${this.selectedCategory}` });
+      this.catBtnEl.createSpan({ text: categoryToLabel(this.selectedCategory) });
+      const chev = this.catBtnEl.createSpan({ cls: "ca-pop-chev" });
+      (0, import_obsidian7.setIcon)(chev, "chevron-down");
+    }
+    if (this.headerMetaEl) {
+      if (thread) {
+        const loc = thread.targetKind === "pdf" && thread.pdfAnchor ? `p.${thread.pdfAnchor.page}` : `L${thread.startLine + 1}`;
+        const shortFile = thread.filePath.split("/").pop()?.replace(/\.md$/i, "") ?? thread.filePath;
+        this.headerMetaEl.setText(`${shortFile} \xB7 ${loc}`);
+        this.headerMetaEl.title = `${thread.filePath} \xB7 ${statusToLabel(thread.status)}`;
+      } else if (this.draftOpts) {
+        this.headerMetaEl.setText(this.draftOpts.sourceLabel);
+        this.headerMetaEl.title = this.draftOpts.sourceLabel;
+      }
+    }
+    if (this.headerRightEl) {
+      this.headerRightEl.empty();
+      if (thread) {
+        const resolveBtn = this.headerRightEl.createEl("button", {
+          cls: `ca-icon-ghost ${thread.status === "resolved" ? "is-active" : ""}`,
+          attr: {
+            type: "button",
+            title: thread.status === "resolved" ? "\u91CD\u65B0\u6253\u5F00" : "\u6807\u8BB0\u4E3A\u5DF2\u89E3\u51B3"
+          }
+        });
+        (0, import_obsidian7.setIcon)(resolveBtn, thread.status === "resolved" ? "rotate-ccw" : "check");
+        resolveBtn.addEventListener("click", () => {
+          const next = thread.status === "resolved" ? "open" : "resolved";
+          void this.host.onChangeStatus(thread, next);
+        });
+        const sidebarBtn = this.headerRightEl.createEl("button", {
+          cls: "ca-icon-ghost",
+          attr: { type: "button", title: "\u5728\u53F3\u4FA7\u680F\u56FA\u5B9A\u67E5\u770B" }
+        });
+        (0, import_obsidian7.setIcon)(sidebarBtn, "panel-right");
+        sidebarBtn.addEventListener("click", () => {
+          void this.host.onOpenInSidebar(thread.filePath, thread.id);
+          this.close();
+        });
+      }
+      const closeBtn = this.headerRightEl.createEl("button", {
+        cls: "ca-icon-ghost",
+        attr: { type: "button", title: "\u5173\u95ED\uFF08Esc\uFF09" }
+      });
+      (0, import_obsidian7.setIcon)(closeBtn, "x");
+      closeBtn.addEventListener("click", () => this.close());
+    }
+  }
+  refreshQuoteSection() {
+    const sec = this.quoteSectionEl;
+    if (!sec) return;
+    sec.empty();
+    const cropUrl = this.draftOpts?.cropPreviewDataUrl;
+    const hasQuote = !!this.currentQuote.trim();
+    if (!hasQuote && !cropUrl) {
+      sec.classList.add("is-hidden");
+      return;
+    }
+    sec.classList.remove("is-hidden");
+    if (cropUrl) {
+      const imgWrap = sec.createDiv({ cls: "ca-pop-crop-wrap" });
+      imgWrap.createEl("img", {
+        cls: "ca-pop-crop-img",
+        attr: { src: cropUrl, alt: "PDF \u6846\u9009\u533A\u57DF" }
+      });
+    }
+    if (this.editingQuote && this.mode === "draft") {
+      const ta = sec.createEl("textarea", {
+        cls: "ca-pop-quote-edit",
+        attr: { rows: "2", placeholder: "\u5FAE\u8C03\u9009\u6587\u5185\u5BB9\u2026" }
+      });
+      ta.value = this.currentQuote;
+      ta.addEventListener("blur", () => {
+        this.currentQuote = ta.value.trim();
+        this.editingQuote = false;
+        this.refreshQuoteSection();
+      });
+      ta.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" && !ev.shiftKey) {
+          ev.preventDefault();
+          ta.blur();
+        }
+      });
+      this.win.setTimeout(() => ta.focus(), 10);
+      return;
+    }
+    if (hasQuote) {
+      const row = sec.createDiv({ cls: "ca-pop-quote-row" });
+      const textEl = row.createDiv({
+        cls: "ca-pop-quote-text",
+        text: this.currentQuote
+      });
+      textEl.title = this.currentQuote;
+      if (this.mode === "draft") {
+        const editBtn = row.createEl("button", {
+          cls: "ca-icon-ghost ca-pop-quote-edit-btn",
+          attr: { type: "button", title: "\u5FAE\u8C03\u9009\u6587" }
+        });
+        (0, import_obsidian7.setIcon)(editBtn, "pencil");
+        editBtn.addEventListener("click", () => {
+          this.editingQuote = true;
+          this.refreshQuoteSection();
+        });
+      }
+    }
+  }
+  refreshComposerControls() {
+    const settings = this.host.getSettings();
+    const profiles = settings.apiProfiles ?? [];
+    const activeProfile = resolveActiveProfile(settings, this.selectedProfileId);
+    if (activeProfile) this.selectedProfileId = activeProfile.id;
+    const live = this.threadId ? this.host.getLiveStream(this.threadId) : void 0;
+    const isStreaming = !!(live && (live.status === "thinking" || live.status === "streaming"));
+    if (this.instantToggleBtn) {
+      this.instantToggleBtn.empty();
+      const ic = this.instantToggleBtn.createSpan({ cls: "ca-micro-icon" });
+      (0, import_obsidian7.setIcon)(ic, "zap");
+      this.instantToggleBtn.createSpan({ text: this.instantReplyOn ? "\u5373\u65F6" : "\u9759\u9ED8" });
+      this.instantToggleBtn.classList.toggle("is-active", this.instantReplyOn);
+      this.instantToggleBtn.title = this.instantReplyOn ? "\u5373\u65F6\u4F34\u804A\u5DF2\u5F00\uFF1A\u53D1\u9001\u540E\u7ACB\u523B\u6D41\u5F0F\u56DE\u590D\uFF08\u70B9\u51FB\u5207\u56DE\u9759\u9ED8\u6279\u6CE8\uFF09" : "\u9759\u9ED8\u6279\u6CE8\u6A21\u5F0F\uFF1A\u4EC5\u5199\u5165\u7B14\u8BB0\uFF1B\u8F93\u5165 @AI \u53EF\u5355\u6B21\u89E6\u53D1\u56DE\u590D";
+    }
+    if (this.webToggleBtn) {
+      const webGlobalOn = settings.enableWebSearchTool;
+      this.webToggleBtn.classList.toggle("is-hidden", !webGlobalOn);
+      if (webGlobalOn) {
+        this.webToggleBtn.empty();
+        const ic = this.webToggleBtn.createSpan({ cls: "ca-micro-icon" });
+        (0, import_obsidian7.setIcon)(ic, "globe");
+        this.webToggleBtn.createSpan({ text: "\u8054\u7F51" });
+        this.webToggleBtn.classList.toggle("is-active", this.allowWebTool);
+      }
+    }
+    if (this.modelBtnEl) {
+      this.modelBtnEl.empty();
+      if (activeProfile) {
+        const shortName = activeProfile.name.length > 14 ? `${activeProfile.name.slice(0, 14)}\u2026` : activeProfile.name;
+        this.modelBtnEl.createSpan({ text: shortName });
+        const ch = this.modelBtnEl.createSpan({ cls: "ca-pop-chev" });
+        (0, import_obsidian7.setIcon)(ch, "chevron-down");
+        this.modelBtnEl.classList.remove("is-unconfigured");
+      } else {
+        this.modelBtnEl.createSpan({ text: "\u914D\u7F6E\u6A21\u578B" });
+        this.modelBtnEl.classList.add("is-unconfigured");
+      }
+    }
+    if (this.composerInputEl) {
+      if (this.mode === "draft") {
+        this.composerInputEl.placeholder = this.instantReplyOn && profiles.length > 0 ? "\u63D0\u95EE\u6216\u5199\u4E0B\u60F3\u6CD5\u2026\uFF08Enter \u5373\u65F6\u6D41\u5F0F\u5BF9\u8BDD\uFF0CShift+Enter \u6362\u884C\uFF09" : "\u5199\u4E0B\u6279\u6CE8\u2026\uFF08Enter \u4FDD\u5B58\uFF0C\u8F93\u5165 @AI \u53EF\u89E6\u53D1\u56DE\u590D\uFF09";
+      } else {
+        this.composerInputEl.placeholder = this.instantReplyOn && profiles.length > 0 ? "\u7EE7\u7EED\u8FFD\u95EE\u2026\uFF08Enter \u53D1\u9001\uFF0C@CLI \u79FB\u4EA4\u672C\u5730\u4EE3\u7406\uFF09" : "\u8FFD\u52A0\u56DE\u590D\u2026\uFF08Enter \u4FDD\u5B58\uFF0C@AI \u5524\u8D77\u5373\u65F6\u56DE\u590D\uFF09";
+      }
+    }
+    if (this.sendBtnEl) {
+      this.sendBtnEl.empty();
+      if (isStreaming) {
+        (0, import_obsidian7.setIcon)(this.sendBtnEl, "square");
+        this.sendBtnEl.classList.add("is-stop");
+        this.sendBtnEl.title = "\u505C\u6B62\u751F\u6210";
+        this.sendBtnEl.disabled = false;
+      } else {
+        (0, import_obsidian7.setIcon)(this.sendBtnEl, "arrow-up");
+        this.sendBtnEl.classList.remove("is-stop");
+        this.sendBtnEl.title = "\u53D1\u9001\uFF08Enter\uFF09";
+        this.sendBtnEl.disabled = this.isSubmitting;
+      }
+    }
+  }
+  openCategoryMenu(ev) {
+    const menu = new import_obsidian7.Menu();
+    for (const cat of ALL_CATEGORIES) {
+      menu.addItem((item) => {
+        item.setTitle(categoryToLabel(cat)).setChecked(cat === this.selectedCategory).onClick(() => {
+          this.selectedCategory = cat;
+          this.refreshHeader();
+          if (this.threadId) {
+            const thread = this.host.getThreadById(this.threadId);
+            if (thread) void this.host.onChangeCategory(thread, cat);
+          }
+        });
+      });
+    }
+    menu.showAtMouseEvent(ev);
+  }
+  openModelMenu(ev) {
+    const settings = this.host.getSettings();
+    const profiles = settings.apiProfiles ?? [];
+    if (profiles.length === 0) {
+      this.host.onOpenSettings();
+      return;
+    }
+    const menu = new import_obsidian7.Menu();
+    for (const p of profiles) {
+      menu.addItem((item) => {
+        const tag = p.mode === "local-cli" ? "CLI" : "API";
+        item.setTitle(`${p.name} \xB7 ${tag}`).setChecked(p.id === this.selectedProfileId).onClick(() => {
+          this.selectedProfileId = p.id;
+          this.refreshComposerControls();
+        });
+      });
+    }
+    const cliProfile = profiles.find((p) => p.mode === "local-cli");
+    if (this.threadId && cliProfile) {
+      menu.addSeparator();
+      menu.addItem((item) => {
+        item.setTitle(`\u5347\u7EA7\u81F3\u672C\u5730\u6DF1\u5EA6\u4EE3\u7406\uFF08${cliProfile.name}\uFF09`).setIcon("terminal").onClick(() => {
+          const thread = this.host.getThreadById(this.threadId);
+          if (thread) {
+            void this.host.onTriggerAgent(thread, {
+              profileId: cliProfile.id,
+              allowWebTool: this.allowWebTool
+            });
+          }
+        });
+      });
+    }
+    menu.addSeparator();
+    menu.addItem((item) => {
+      item.setTitle("\u7BA1\u7406\u6A21\u578B\u9884\u8BBE\u4E0E\u8054\u7F51\u641C\u7D22\u2026").setIcon("settings").onClick(() => this.host.onOpenSettings());
+    });
+    menu.showAtMouseEvent(ev);
+  }
+  autoGrowTextarea() {
+    const ta = this.composerInputEl;
+    if (!ta) return;
+    ta.style.height = "auto";
+    ta.style.height = `${Math.min(116, Math.max(40, ta.scrollHeight))}px`;
+  }
+  async handleSubmit() {
+    if (this.isSubmitting || !this.composerInputEl) return;
+    const text = this.composerInputEl.value.trim();
+    if (!text) {
+      this.composerInputEl.focus();
+      return;
+    }
+    this.isSubmitting = true;
+    this.refreshComposerControls();
+    try {
+      if (this.mode === "draft" && this.draftOpts) {
+        const created = await this.draftOpts.onCreate({
+          quote: this.currentQuote.trim(),
+          comment: text,
+          category: this.selectedCategory,
+          triggerAgent: this.instantReplyOn,
+          profileId: this.selectedProfileId,
+          allowWebTool: this.allowWebTool
+        });
+        if (!created) return;
+        this.composerInputEl.value = "";
+        this.autoGrowTextarea();
+        this.mode = "thread";
+        this.threadId = created.threadId;
+        this.draftOpts = null;
+        this.liveReasoningExpanded = null;
+        this.refreshHeader();
+        this.refreshQuoteSection();
+        this.refreshComposerControls();
+        this.syncBody(true);
+        this.clampVerticalIntoViewport();
+      } else if (this.threadId) {
+        const thread = this.host.getThreadById(this.threadId);
+        if (!thread) {
+          new import_obsidian7.Notice("\u672A\u627E\u5230\u5BF9\u5E94\u6279\u6CE8\u7EBF\u7A0B\u3002");
+          return;
+        }
+        this.composerInputEl.value = "";
+        this.autoGrowTextarea();
+        this.liveReasoningExpanded = null;
+        await this.host.onFollowUp(thread, text, {
+          triggerAgent: this.instantReplyOn,
+          profileId: this.selectedProfileId,
+          allowWebTool: this.allowWebTool
+        });
+        this.syncBody(true);
+      }
+    } finally {
+      this.isSubmitting = false;
+      this.refreshComposerControls();
+      this.composerInputEl?.focus();
+    }
+  }
+  syncBody(forceReplies) {
+    const scrollEl = this.scrollBodyEl;
+    if (!scrollEl) return;
+    if (this.mode === "draft" || !this.threadId) {
+      scrollEl.classList.add("is-hidden");
+      return;
+    }
+    scrollEl.classList.remove("is-hidden");
+    const thread = this.host.getThreadById(this.threadId);
+    if (thread && this.repliesContainerEl) {
+      const sig = `${thread.id}|${thread.status}|${thread.replies.map((r) => `${r.author}:${r.body}`).join("||")}`;
+      if (forceReplies || sig !== this.lastRenderedReplySig) {
+        this.lastRenderedReplySig = sig;
+        this.renderPersistedReplies(thread);
+      }
+    }
+    this.renderLiveStream(true);
+  }
+  renderPersistedReplies(thread) {
+    const container = this.repliesContainerEl;
+    if (!container) return;
+    const wasNearBottom = this.isNearBottom();
+    container.empty();
+    thread.replies.forEach((reply, idx) => {
+      const isAgent = /agent|claude|codex|antigravity|gpt|gemini|deepseek|qwen|ollama/i.test(
+        reply.author
+      );
+      const row = container.createDiv({
+        cls: `ca-msg-row ${isAgent ? "is-agent" : "is-user"}`
+      });
+      const meta = row.createDiv({ cls: "ca-msg-meta" });
+      meta.createSpan({ cls: "ca-msg-author", text: reply.author });
+      if (reply.timestamp) {
+        meta.createSpan({ cls: "ca-msg-time", text: reply.timestamp.slice(5) });
+      }
+      const actions = meta.createDiv({ cls: "ca-msg-hover-actions" });
+      if (thread.targetKind === "markdown" && isAgent) {
+        const adoptBtn = actions.createEl("button", {
+          cls: "ca-mini-text-btn",
+          text: "\u91C7\u7EB3",
+          attr: { type: "button", title: "\u5C06\u672C\u6761\u5EFA\u8BAE\u5199\u56DE\u6B63\u6587" }
+        });
+        adoptBtn.addEventListener("click", () => this.host.onAdoptReply(thread, reply.body));
+      }
+      const copyBtn = actions.createEl("button", {
+        cls: "ca-mini-icon-btn",
+        attr: { type: "button", title: "\u590D\u5236\u56DE\u590D\u5185\u5BB9" }
+      });
+      (0, import_obsidian7.setIcon)(copyBtn, "copy");
+      copyBtn.addEventListener("click", async () => {
+        await navigator.clipboard.writeText(reply.body);
+        new import_obsidian7.Notice("\u5DF2\u590D\u5236\u56DE\u590D\u5185\u5BB9\u3002");
+      });
+      const trace = this.host.getReplyTrace(thread.id, idx);
+      if (trace && (trace.reasoning || trace.toolSteps.length > 0)) {
+        const key = `${thread.id}::${idx}`;
+        const expanded = this.expandedTraceKeys.has(key);
+        this.renderTraceDisclosure(row, trace, expanded, () => {
+          if (this.expandedTraceKeys.has(key)) this.expandedTraceKeys.delete(key);
+          else this.expandedTraceKeys.add(key);
+          this.renderPersistedReplies(thread);
+        });
+      }
+      const bodyEl = row.createDiv({ cls: "ca-msg-body" });
+      void import_obsidian7.MarkdownRenderer.render(this.app, reply.body, bodyEl, thread.filePath, this.renderComp);
+    });
+    const settings = this.host.getSettings();
+    const live = this.host.getLiveStream(thread.id);
+    if (!live && settings.apiProfiles.length === 0 && thread.replies.length === 1) {
+      const hint = container.createDiv({ cls: "ca-pop-setup-hint" });
+      hint.createSpan({ text: "\u6279\u6CE8\u5DF2\u539F\u4F4D\u4FDD\u5B58\u3002\u5982\u9700\u5373\u65F6\u6D41\u5F0F\u5BF9\u8BDD\uFF0C\u53EF " });
+      const link = hint.createEl("button", {
+        cls: "ca-inline-link-btn",
+        text: "\u914D\u7F6E\u6A21\u578B\u9884\u8BBE",
+        attr: { type: "button" }
+      });
+      link.addEventListener("click", () => this.host.onOpenSettings());
+    }
+    if (wasNearBottom) this.scrollToBottom();
+  }
+  renderTraceDisclosure(parent, trace, expanded, onToggle) {
+    const parts = [];
+    if (trace.toolSteps.length > 0) parts.push(`\u8C03\u7528 ${trace.toolSteps.length} \u6B21\u68C0\u7D22`);
+    if (trace.durationSec > 0) parts.push(`\u601D\u8003 ${trace.durationSec.toFixed(1)}s`);
+    const summaryLabel = parts.join(" \xB7 ") || "\u67E5\u770B\u601D\u8003\u8FC7\u7A0B";
+    const wrap = parent.createDiv({ cls: "ca-trace-wrap" });
+    const toggle = wrap.createEl("button", {
+      cls: "ca-trace-toggle",
+      attr: { type: "button" }
+    });
+    const iconEl = toggle.createSpan({ cls: "ca-trace-chev" });
+    (0, import_obsidian7.setIcon)(iconEl, expanded ? "chevron-down" : "chevron-right");
+    toggle.createSpan({ text: summaryLabel });
+    toggle.addEventListener("click", onToggle);
+    if (expanded) {
+      const detail = wrap.createDiv({ cls: "ca-trace-detail" });
+      for (const step of trace.toolSteps) {
+        const sRow = detail.createDiv({ cls: "ca-tool-step-row is-done" });
+        const sIc = sRow.createSpan({ cls: "ca-tool-step-icon" });
+        (0, import_obsidian7.setIcon)(sIc, getToolStepIcon(step.tool));
+        sRow.createSpan({ cls: "ca-tool-step-text", text: formatToolStepLabel(step) });
+        if (step.summary) {
+          sRow.createSpan({ cls: "ca-tool-step-meta", text: step.summary });
+        }
+      }
+      if (trace.reasoning.trim()) {
+        detail.createDiv({ cls: "ca-reasoning-text", text: trace.reasoning.trim() });
+      }
+    }
+  }
+  scheduleStreamRender() {
+    const now = Date.now();
+    if (now - this.lastStreamRenderAt >= 70) {
+      this.renderLiveStream(false);
+      return;
+    }
+    if (this.streamRenderTimer !== null) return;
+    this.streamRenderTimer = this.win.setTimeout(() => {
+      this.streamRenderTimer = null;
+      this.renderLiveStream(false);
+    }, 70);
+  }
+  renderLiveStream(forceScroll) {
+    const slot = this.streamContainerEl;
+    if (!slot) return;
+    const live = this.threadId ? this.host.getLiveStream(this.threadId) : void 0;
+    if (!live) {
+      slot.empty();
+      return;
+    }
+    this.lastStreamRenderAt = Date.now();
+    const shouldStick = forceScroll || this.isNearBottom();
+    slot.empty();
+    const box = slot.createDiv({ cls: `ca-msg-row is-agent is-live is-state-${live.status}` });
+    const meta = box.createDiv({ cls: "ca-msg-meta" });
+    const left = meta.createDiv({ cls: "ca-live-meta-left" });
+    if (live.status === "thinking" || live.status === "streaming") {
+      left.createSpan({ cls: "ca-pulse-dot" });
+    }
+    left.createSpan({ cls: "ca-msg-author", text: live.profileName || "Agent" });
+    const secText = live.durationSec ? `${live.durationSec.toFixed(1)}s` : "";
+    const statusLabel = live.status === "thinking" ? `\u601D\u8003\u4E2D ${secText}` : live.status === "streaming" ? `\u751F\u6210\u4E2D ${secText}` : live.status === "error" ? "\u8BF7\u6C42\u5931\u8D25" : live.status === "aborted" ? "\u5DF2\u4E2D\u6B62" : "";
+    if (statusLabel) {
+      left.createSpan({ cls: "ca-msg-time", text: statusLabel });
+    }
+    if (live.status === "thinking" || live.status === "streaming") {
+      const stopBtn = meta.createEl("button", {
+        cls: "ca-mini-text-btn",
+        text: "\u505C\u6B62",
+        attr: { type: "button" }
+      });
+      stopBtn.addEventListener("click", () => live.abort());
+    }
+    if (live.toolSteps.length > 0) {
+      const stepsBox = box.createDiv({ cls: "ca-tool-steps-list" });
+      for (const step of live.toolSteps) {
+        const sRow = stepsBox.createDiv({ cls: `ca-tool-step-row is-${step.status}` });
+        const sIc = sRow.createSpan({ cls: "ca-tool-step-icon" });
+        (0, import_obsidian7.setIcon)(sIc, step.status === "running" ? "loader" : getToolStepIcon(step.tool));
+        sRow.createSpan({ cls: "ca-tool-step-text", text: formatToolStepLabel(step) });
+        if (step.summary) {
+          sRow.createSpan({ cls: "ca-tool-step-meta", text: step.summary });
+        }
+      }
+    }
+    if (live.reasoning.trim()) {
+      const autoExpanded = live.status === "thinking" && !live.content.trim();
+      const expanded = this.liveReasoningExpanded ?? autoExpanded;
+      const rWrap = box.createDiv({ cls: "ca-trace-wrap" });
+      const rBtn = rWrap.createEl("button", {
+        cls: "ca-trace-toggle",
+        attr: { type: "button" }
+      });
+      const ic = rBtn.createSpan({ cls: "ca-trace-chev" });
+      (0, import_obsidian7.setIcon)(ic, expanded ? "chevron-down" : "chevron-right");
+      rBtn.createSpan({
+        text: live.status === "thinking" ? "\u601D\u8003\u8FC7\u7A0B" : `\u601D\u8003\u8FC7\u7A0B\uFF08${live.reasoning.length} \u5B57\uFF09`
+      });
+      rBtn.addEventListener("click", () => {
+        this.liveReasoningExpanded = !expanded;
+        this.renderLiveStream(false);
+      });
+      if (expanded) {
+        rWrap.createDiv({ cls: "ca-reasoning-text", text: live.reasoning.trim() });
+      }
+    }
+    if (live.content.trim()) {
+      const thread = this.threadId ? this.host.getThreadById(this.threadId) : void 0;
+      const bodyEl = box.createDiv({ cls: "ca-msg-body ca-streaming-body" });
+      void import_obsidian7.MarkdownRenderer.render(
+        this.app,
+        live.content,
+        bodyEl,
+        thread?.filePath ?? "",
+        this.renderComp
+      );
+    }
+    if (live.status === "error" && live.error) {
+      const errBox = box.createDiv({ cls: "ca-stream-error" });
+      errBox.createDiv({ cls: "ca-stream-error-msg", text: live.error });
+      const errActs = errBox.createDiv({ cls: "ca-stream-error-actions" });
+      const retryBtn = errActs.createEl("button", {
+        cls: "ca-mini-text-btn",
+        text: "\u91CD\u8BD5",
+        attr: { type: "button" }
+      });
+      retryBtn.addEventListener("click", () => {
+        const thread = this.threadId ? this.host.getThreadById(this.threadId) : void 0;
+        if (thread) {
+          void this.host.onTriggerAgent(thread, {
+            profileId: this.selectedProfileId,
+            allowWebTool: this.allowWebTool
+          });
+        }
+      });
+      const cfgBtn = errActs.createEl("button", {
+        cls: "ca-mini-text-btn",
+        text: "\u68C0\u67E5\u8BBE\u7F6E",
+        attr: { type: "button" }
+      });
+      cfgBtn.addEventListener("click", () => this.host.onOpenSettings());
+    }
+    if (shouldStick) this.scrollToBottom();
+  }
+  clampVerticalIntoViewport() {
+    if (!this.rootEl) return;
+    this.win.requestAnimationFrame(() => {
+      if (!this.rootEl) return;
+      const rect = this.rootEl.getBoundingClientRect();
+      const vh = this.win.innerHeight;
+      if (rect.bottom > vh - 12) {
+        const nextTop = Math.max(12, vh - rect.height - 12);
+        this.rootEl.style.top = `${nextTop}px`;
+      }
+    });
+  }
+  isNearBottom() {
+    const el = this.scrollBodyEl;
+    if (!el) return true;
+    return el.scrollHeight - el.scrollTop - el.clientHeight < 64;
+  }
+  scrollToBottom() {
+    const el = this.scrollBodyEl;
+    if (!el) return;
+    this.win.requestAnimationFrame(() => {
+      el.scrollTop = el.scrollHeight;
+    });
+  }
+  close() {
+    if (this.streamRenderTimer !== null) {
+      this.win.clearTimeout(this.streamRenderTimer);
+      this.streamRenderTimer = null;
+    }
+    for (const fn of this.cleanups) fn();
+    this.cleanups = [];
+    this.renderComp.unload();
+    this.rootEl?.remove();
+    this.rootEl = null;
+    this.onClosed();
+  }
+};
+
 // src/settings-tab.ts
-var import_obsidian6 = require("obsidian");
+var import_obsidian8 = require("obsidian");
 function makeProfileId() {
   return `prof-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
-var CollabAnnotationsSettingTab = class extends import_obsidian6.PluginSettingTab {
+var QUICK_API_TEMPLATES = [
+  {
+    label: "+ DeepSeek",
+    name: "DeepSeek V3",
+    baseUrl: "https://api.deepseek.com/v1",
+    model: "deepseek-chat",
+    sendImages: false
+  },
+  {
+    label: "+ Gemini Flash",
+    name: "Gemini 2.5 Flash",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    model: "gemini-2.5-flash",
+    sendImages: true
+  },
+  {
+    label: "+ \u901A\u4E49\u5343\u95EE",
+    name: "Qwen Plus",
+    baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    model: "qwen-plus",
+    sendImages: false
+  },
+  {
+    label: "+ Ollama \u672C\u5730",
+    name: "Ollama \u672C\u5730",
+    baseUrl: "http://127.0.0.1:11434/v1",
+    model: "qwen2.5:7b",
+    sendImages: false
+  }
+];
+var CollabAnnotationsSettingTab = class extends import_obsidian8.PluginSettingTab {
   plugin;
   constructor(app, plugin) {
     super(app, plugin);
@@ -3450,78 +4949,89 @@ var CollabAnnotationsSettingTab = class extends import_obsidian6.PluginSettingTa
     containerEl.empty();
     containerEl.addClass("ca-settings");
     const s = this.plugin.settings;
-    containerEl.createEl("h2", { text: "\u534F\u4F5C\u6279\u6CE8\u4E0E\u667A\u80FD\u4F53\u56DE\u590D\uFF08v2.0\uFF09" });
-    new import_obsidian6.Setting(containerEl).setName("\u534F\u4F5C\u4E0E\u4EA4\u4E92").setHeading();
-    new import_obsidian6.Setting(containerEl).setName("\u9ED8\u8BA4\u7F72\u540D\uFF08\u4F5C\u8005\u6635\u79F0\uFF09").setDesc("\u53D1\u8D77\u65B0\u6279\u6CE8\u6216\u8FFD\u52A0\u56DE\u590D\u65F6\u4F7F\u7528\u7684\u7F72\u540D\uFF1B\u4E0D\u540C\u534F\u4F5C\u8005\u53EF\u5728\u5404\u81EA Obsidian \u4E2D\u8BBE\u7F6E\u6635\u79F0\u3002").addText(
-      (text) => text.setPlaceholder("\u6211").setValue(s.authorName).onChange(async (val) => {
-        s.authorName = val.trim() || "\u6211";
+    containerEl.createEl("h2", { text: "\u534F\u4F5C\u6279\u6CE8\u4E0E\u5373\u65F6\u4F34\u804A\uFF08v2.1\uFF09" });
+    new import_obsidian8.Setting(containerEl).setName("\u5373\u65F6\u4F34\u804A\u4E0E\u81EA\u4E3B\u68C0\u7D22\u5DE5\u5177").setDesc("\u5212\u8BCD\u6216\u6846\u9009\u540E\u76F4\u63A5\u5728\u539F\u6587\u65C1\u5C55\u5F00\u6D41\u5F0F\u5BF9\u8BDD\uFF0C\u6309\u9700\u81EA\u52A8\u67E5\u5168\u5E93\u7B14\u8BB0\u4E0E\u8054\u7F51\u68C0\u7D22\uFF0C\u4EC5\u5C06\u5E72\u51C0\u7ED3\u8BBA\u843D\u76D8\u5230 Markdown Callout\u3002").setHeading();
+    new import_obsidian8.Setting(containerEl).setName("\u9ED8\u8BA4\u5F00\u542F\u5373\u65F6\u4F34\u804A").setDesc("\u5F00\u542F\u540E\uFF0C\u65B0\u5EFA\u6279\u6CE8\u6216\u8FFD\u95EE\u5C06\u7ACB\u523B\u53D1\u8D77\u6D41\u5F0F\u56DE\u590D\uFF1B\u5173\u95ED\u5219\u4EC5\u505A\u9759\u9ED8\u7B14\u8BB0\uFF08\u8F93\u5165 @AI \u6216 @CLI \u65F6\u5355\u6B21\u89E6\u53D1\uFF09\u3002").addToggle(
+      (toggle) => toggle.setValue(s.autoInstantReply).onChange(async (val) => {
+        s.autoInstantReply = val;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName("\u5185\u7F6E Agent \u56DE\u590D\u7F72\u540D").setDesc("\u4F7F\u7528\u5185\u7F6E\u6A21\u578B\u9884\u8BBE\u81EA\u52A8\u56DE\u590D\u65F6\u5199\u5165 Callout \u7684\u7F72\u540D\u3002").addText(
-      (text) => text.setPlaceholder("Agent").setValue(s.agentDisplayName).onChange(async (val) => {
-        s.agentDisplayName = val.trim() || "Agent";
+    new import_obsidian8.Setting(containerEl).setName("\u542F\u7528\u5168\u5E93\u7B14\u8BB0\u81EA\u4E3B\u68C0\u7D22\uFF08search_vault / read_note\uFF09").setDesc("\u6A21\u578B\u5224\u65AD\u9700\u8981\u524D\u7F6E\u6982\u5FF5\u6216\u8DE8\u7B14\u8BB0\u6838\u5BF9\u65F6\uFF0C\u81EA\u52A8\u641C\u7D22\u5E76\u6309\u884C\u53F7\u5C40\u90E8\u8BFB\u53D6\u76F8\u5173\u7B14\u8BB0\u3002").addToggle(
+      (toggle) => toggle.setValue(s.enableVaultSearchTool).onChange(async (val) => {
+        s.enableVaultSearchTool = val;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName("\u65B0\u5EFA\u6279\u6CE8\u9ED8\u8BA4\u5206\u7C7B").setDesc("\u521B\u5EFA\u6279\u6CE8\u65F6\u7684\u9ED8\u8BA4\u5206\u7C7B\u6807\u7B7E\uFF0C\u5F39\u7A97\u4E2D\u968F\u65F6\u53EF\u5207\u6362\u3002").addDropdown((dd) => {
-      for (const cat of ALL_CATEGORIES) {
-        dd.addOption(cat, categoryToLabel(cat));
+    new import_obsidian8.Setting(containerEl).setName("\u542F\u7528\u81EA\u4E3B\u8054\u7F51\u68C0\u7D22\uFF08search_web\uFF09").setDesc("\u9047\u5230\u5E93\u5916\u6700\u65B0\u6982\u5FF5\u6216\u6587\u732E\u6838\u5B9E\u65F6\uFF0C\u7531\u6A21\u578B\u6309\u9700\u53D1\u8D77\u8054\u7F51\u68C0\u7D22\uFF1B\u6D6E\u7A97\u5185\u4E5F\u53EF\u5355\u8F6E\u5F00\u5173\u3002").addToggle(
+      (toggle) => toggle.setValue(s.enableWebSearchTool).onChange(async (val) => {
+        s.enableWebSearchTool = val;
+        await this.plugin.saveSettings();
+        this.display();
+      })
+    );
+    if (s.enableWebSearchTool) {
+      new import_obsidian8.Setting(containerEl).setName("\u8054\u7F51\u68C0\u7D22\u5F15\u64CE").setDesc("\u9ED8\u8BA4\u514D\u8D39\u7EC4\u5408\u4F7F\u7528 OpenAlex \u5B66\u672F + Wikipedia + DuckDuckGo\uFF08\u96F6\u914D\u7F6E\uFF09\uFF1B\u5982\u9700\u6DF1\u5EA6\u7F51\u9875\u641C\u7D22\u53EF\u9009 Tavily \u6216\u535A\u67E5\u3002").addDropdown(
+        (dd) => dd.addOption("free", "\u514D\u8D39\u5B66\u672F\u4E0E\u767E\u79D1\u7EC4\u5408\uFF08\u9ED8\u8BA4\uFF0C\u65E0\u9700 Key\uFF09").addOption("tavily", "Tavily Search API\uFF08\u9700 Key\uFF09").addOption("bocha", "\u535A\u67E5\u4E2D\u6587 Web Search\uFF08\u9700 Key\uFF09").setValue(s.webSearchProvider).onChange(async (val) => {
+          s.webSearchProvider = val;
+          await this.plugin.saveSettings();
+          this.display();
+        })
+      );
+      if (s.webSearchProvider !== "free") {
+        new import_obsidian8.Setting(containerEl).setName(`${s.webSearchProvider === "tavily" ? "Tavily" : "\u535A\u67E5 Bocha"} API Key`).setDesc("\u9075\u5FAA\u4E0B\u65B9\u300C\u5728\u78C1\u76D8\u4E2D\u8BB0\u4F4F API Key\u300D\u7B56\u7565\uFF0C\u5173\u95ED\u8BB0\u5FC6\u65F6\u4EC5\u672C\u6B21\u4F1A\u8BDD\u6709\u6548\u3002").addText((text) => {
+          text.inputEl.type = "password";
+          text.inputEl.autocomplete = "off";
+          text.setPlaceholder("\u586B\u5199\u5BF9\u5E94\u641C\u7D22\u5F15\u64CE\u7684 API Key").setValue(s.webSearchApiKey).onChange(async (val) => {
+            s.webSearchApiKey = val.trim();
+            await this.plugin.saveSettings();
+          });
+        });
       }
-      dd.setValue(s.defaultCategory).onChange(async (val) => {
-        s.defaultCategory = val;
-        await this.plugin.saveSettings();
+    }
+    new import_obsidian8.Setting(containerEl).setName("\u5355\u8F6E\u6700\u5927\u81EA\u4E3B\u68C0\u7D22\u6B21\u6570").setDesc("\u9650\u5236\u6A21\u578B\u6BCF\u8F6E\u6700\u591A\u53D1\u8D77\u51E0\u6B21\u5DE5\u5177\u8C03\u7528\uFF08\u9ED8\u8BA4 3 \u6B21\uFF09\uFF0C\u517C\u987E\u51C6\u786E\u5EA6\u4E0E\u4F4E Token \u6210\u672C\u3002").addText((text) => {
+      text.inputEl.type = "number";
+      text.setValue(String(s.maxToolRounds)).onChange(async (val) => {
+        const n = parseInt(val, 10);
+        if (Number.isFinite(n) && n >= 1 && n <= 5) {
+          s.maxToolRounds = n;
+          await this.plugin.saveSettings();
+        }
       });
     });
-    new import_obsidian6.Setting(containerEl).setName("\u65B0\u5EFA\u6279\u6CE8 Callout \u9ED8\u8BA4\u6298\u53E0").setDesc("\u5F00\u542F\u540E\u4F7F\u7528 `> [!comment]-` \u9ED8\u8BA4\u6298\u53E0\uFF1B\u5173\u95ED\u5219\u4F7F\u7528 `> [!comment]+` \u9ED8\u8BA4\u5C55\u5F00\u3002").addToggle(
-      (toggle) => toggle.setValue(s.defaultCollapsed).onChange(async (val) => {
-        s.defaultCollapsed = val;
+    new import_obsidian8.Setting(containerEl).setName("\u843D\u76D8\u56DE\u590D\u672B\u5C3E\u9644\u52A0\u5355\u884C\u53C2\u8003\u6765\u6E90").setDesc("\u5C06\u68C0\u7D22\u547D\u4E2D\u7684\u5E93\u5185\u53CC\u94FE\u4E0E\u7F51\u9875\u94FE\u63A5\u538B\u7F29\u4E3A\u672B\u5C3E\u4E00\u884C `*\u53C2\u8003\u6765\u6E90\uFF1A...*`\uFF0C\u601D\u8003\u8FC7\u7A0B\u4EC5\u5728\u9762\u677F\u4E2D\u53EF\u6298\u53E0\u67E5\u770B\uFF0C\u4E0D\u6C61\u67D3\u7B14\u8BB0\u3002").addToggle(
+      (toggle) => toggle.setValue(s.appendSourcesLine).onChange(async (val) => {
+        s.appendSourcesLine = val;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName("\u5212\u8BCD\u540E\u663E\u793A\u60AC\u6D6E\u300C\u6279\u6CE8\u300D\u6309\u94AE").setDesc("\u5728 Markdown \u4E0E PDF \u9009\u533A\u4E0A\u65B9\u663E\u793A\u7D27\u51D1\u6D6E\u6807\uFF0C\u907F\u5F00\u5E95\u90E8\u7FFB\u8BD1\u5F39\u7A97\u3002").addToggle(
-      (toggle) => toggle.setValue(s.showFloatingButton).onChange(async (val) => {
-        s.showFloatingButton = val;
-        await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian6.Setting(containerEl).setName("\u60AC\u505C\u9AD8\u4EAE\u5757\u663E\u793A\u6279\u6CE8\u9884\u89C8\u6C14\u6CE1").setDesc("\u9F20\u6807\u60AC\u505C\u5728\u6B63\u6587\u9AD8\u4EAE\u6216 PDF \u9AD8\u4EAE\u5757\u4E0A\u65F6\u5F39\u51FA\u8F7B\u91CF\u6C14\u6CE1\uFF0C\u65E0\u9700\u5207\u6362\u4FA7\u680F\u5373\u53EF\u901F\u89C8\u6700\u65B0\u56DE\u590D\u3002").addToggle(
-      (toggle) => toggle.setValue(s.enableHoverPreview).onChange(async (val) => {
-        s.enableHoverPreview = val;
-        await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian6.Setting(containerEl).setName("\u9605\u8BFB\u89C6\u56FE\u5212\u8BCD\u542F\u7528\u53F3\u952E\u6279\u6CE8\u83DC\u5355").setDesc("\u5728 Markdown \u9605\u8BFB\u89C6\u56FE\u9009\u4E2D\u6587\u5B57\u540E\u6309\u9F20\u6807\u53F3\u952E\uFF0C\u76F4\u63A5\u9009\u62E9\u5206\u7C7B\u6DFB\u52A0\u539F\u4F4D\u6279\u6CE8\u3002").addToggle(
-      (toggle) => toggle.setValue(s.enableReadingContextMenu).onChange(async (val) => {
-        s.enableReadingContextMenu = val;
-        await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian6.Setting(containerEl).setName("\u540C\u6B65\u5728 Markdown \u539F\u6587\u63D2\u5165 ==\u9AD8\u4EAE== \u8BED\u6CD5").setDesc("\u9ED8\u8BA4\u5173\u95ED\u4EE5\u4FDD\u62A4 LaTeX \u516C\u5F0F\u4E0E\u53CC\u94FE\uFF1B\u5F00\u542F\u540E\u4F1A\u540C\u6B65\u5728\u539F\u53E5\u6DFB\u52A0 ==\u9AD8\u4EAE==\u3002").addToggle(
-      (toggle) => toggle.setValue(s.wrapMarkdownHighlight).onChange(async (val) => {
-        s.wrapMarkdownHighlight = val;
-        await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian6.Setting(containerEl).setName("\u591A\u6A21\u578B API \u9884\u8BBE\u4E2D\u5FC3\uFF08\u4E0E\u6587\u732E\u63D2\u4EF6\u81EA\u52A8\u5171\u4EAB\uFF09").setDesc(
-      "\u81EA\u7531\u6DFB\u52A0\u4EFB\u610F\u6570\u91CF\u7684 OpenAI \u517C\u5BB9 API\uFF08DeepSeek / OpenAI / Gemini / Claude / Ollama \u7B49\uFF09\u6216\u672C\u5730 CLI \u547D\u4EE4\u3002\u4FDD\u5B58\u540E\uFF0C\u300C\u5168\u80FD\u6587\u732E\u7BA1\u7406\u4E0E\u9605\u8BFB\uFF08scholar-library\uFF09\u300D\u63D2\u4EF6\u4F1A\u81EA\u52A8\u590D\u7528\u8FD9\u91CC\u7684\u6A21\u578B\u9884\u8BBE\uFF0C\u65E0\u9700\u91CD\u590D\u914D\u7F6E Key\u3002"
+    new import_obsidian8.Setting(containerEl).setName("\u591A\u6A21\u578B\u9884\u8BBE\u4E2D\u5FC3\uFF08\u4E0E\u6587\u732E\u4F34\u8BFB\u63D2\u4EF6\u81EA\u52A8\u5171\u4EAB\uFF09").setDesc(
+      "\u81EA\u7531\u6DFB\u52A0\u9AD8\u6027\u4EF7\u6BD4 OpenAI \u517C\u5BB9 API\uFF08\u5982 DeepSeek\u3001Gemini Flash\u3001\u901A\u4E49\u5343\u95EE\u3001Ollama\uFF09\u6216\u672C\u5730 CLI\uFF08claude / codex\uFF09\u3002\u300C\u6587\u732E\u7BA1\u7406\u4E0E\u9605\u8BFB\u300D\u63D2\u4EF6\u4F1A\u81EA\u52A8\u590D\u7528\u8FD9\u91CC\u7684\u6A21\u578B\u9884\u8BBE\u3002"
     ).setHeading();
-    new import_obsidian6.Setting(containerEl).setName("\u5728\u78C1\u76D8\u4E2D\u8BB0\u4F4F API Key").setDesc("\u5F00\u542F\u540E\u4FDD\u5B58\u4E8E\u63D2\u4EF6 data.json\uFF08\u8BF7\u52FF\u5C06 data.json \u63A8\u9001\u81F3\u516C\u5F00\u4ED3\u5E93\uFF09\uFF1B\u5173\u95ED\u5219\u4EC5\u672C\u6B21\u4F1A\u8BDD\u6709\u6548\u3002").addToggle(
+    new import_obsidian8.Setting(containerEl).setName("\u5728\u78C1\u76D8\u4E2D\u8BB0\u4F4F API Key").setDesc("\u5F00\u542F\u540E\u4FDD\u5B58\u4E8E\u63D2\u4EF6 data.json\uFF08\u8BF7\u52FF\u5C06 data.json \u63D0\u4EA4\u81F3\u516C\u5F00\u4ED3\u5E93\uFF09\uFF1B\u5173\u95ED\u5219\u4EC5\u672C\u6B21\u4F1A\u8BDD\u6709\u6548\u3002").addToggle(
       (toggle) => toggle.setValue(s.rememberApiKey).onChange(async (val) => {
         s.rememberApiKey = val;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName("\u65B0\u589E\u6A21\u578B\u9884\u8BBE").addButton(
-      (btn) => btn.setButtonText("+ \u6DFB\u52A0 OpenAI \u517C\u5BB9 API").setCta().onClick(async () => {
+    const tplWrap = containerEl.createDiv({ cls: "ca-settings-templates" });
+    tplWrap.createSpan({ cls: "ca-settings-tpl-label", text: "\u4E00\u952E\u6DFB\u52A0\u5E38\u7528\u9884\u8BBE\uFF1A" });
+    const tplRow = tplWrap.createDiv({ cls: "ca-settings-tpl-row" });
+    for (const tpl of QUICK_API_TEMPLATES) {
+      const btn = tplRow.createEl("button", {
+        cls: "ca-settings-tpl-btn",
+        text: tpl.label,
+        attr: { type: "button" }
+      });
+      btn.addEventListener("click", async () => {
         const p = {
           id: makeProfileId(),
-          name: `API \u6A21\u578B ${s.apiProfiles.length + 1}`,
+          name: tpl.name,
           mode: "openai-api",
-          baseUrl: "https://api.openai.com/v1",
+          baseUrl: tpl.baseUrl,
           apiKey: "",
-          model: "",
-          sendImages: true,
+          model: tpl.model,
+          sendImages: tpl.sendImages,
           cliCommand: "",
           cliArgs: "",
           timeoutSeconds: 90
@@ -3530,38 +5040,65 @@ var CollabAnnotationsSettingTab = class extends import_obsidian6.PluginSettingTa
         if (!s.activeProfileId) s.activeProfileId = p.id;
         await this.plugin.saveSettings();
         this.display();
-      })
-    ).addButton(
-      (btn) => btn.setButtonText("+ \u6DFB\u52A0\u672C\u5730 CLI").onClick(async () => {
-        const p = {
-          id: makeProfileId(),
-          name: `\u672C\u5730 CLI ${s.apiProfiles.length + 1}`,
-          mode: "local-cli",
-          baseUrl: "",
-          apiKey: "",
-          model: "",
-          sendImages: false,
-          cliCommand: "claude",
-          cliArgs: "-p",
-          timeoutSeconds: 120
-        };
-        s.apiProfiles.push(p);
-        if (!s.activeProfileId) s.activeProfileId = p.id;
-        await this.plugin.saveSettings();
-        this.display();
-      })
-    );
+      });
+    }
+    const customApiBtn = tplRow.createEl("button", {
+      cls: "ca-settings-tpl-btn",
+      text: "+ \u81EA\u5B9A\u4E49 API",
+      attr: { type: "button" }
+    });
+    customApiBtn.addEventListener("click", async () => {
+      const p = {
+        id: makeProfileId(),
+        name: `\u81EA\u5B9A\u4E49 API ${s.apiProfiles.length + 1}`,
+        mode: "openai-api",
+        baseUrl: "https://api.openai.com/v1",
+        apiKey: "",
+        model: "",
+        sendImages: true,
+        cliCommand: "",
+        cliArgs: "",
+        timeoutSeconds: 90
+      };
+      s.apiProfiles.push(p);
+      if (!s.activeProfileId) s.activeProfileId = p.id;
+      await this.plugin.saveSettings();
+      this.display();
+    });
+    const cliBtn = tplRow.createEl("button", {
+      cls: "ca-settings-tpl-btn",
+      text: "+ \u672C\u5730 CLI",
+      attr: { type: "button" }
+    });
+    cliBtn.addEventListener("click", async () => {
+      const p = {
+        id: makeProfileId(),
+        name: `\u672C\u5730 CLI ${s.apiProfiles.length + 1}`,
+        mode: "local-cli",
+        baseUrl: "",
+        apiKey: "",
+        model: "",
+        sendImages: false,
+        cliCommand: "claude",
+        cliArgs: "-p",
+        timeoutSeconds: 120
+      };
+      s.apiProfiles.push(p);
+      if (!s.activeProfileId) s.activeProfileId = p.id;
+      await this.plugin.saveSettings();
+      this.display();
+    });
     if (s.apiProfiles.length === 0) {
       containerEl.createDiv({
         cls: "ca-settings-empty-profiles",
-        text: "\u5F53\u524D\u672A\u914D\u7F6E\u5185\u7F6E\u6A21\u578B\u9884\u8BBE\uFF08\u9ED8\u8BA4\u4EC5\u4F7F\u7528\u5916\u90E8 Agent \u534F\u8BAE\uFF09\u3002\u70B9\u51FB\u4E0A\u65B9\u6309\u94AE\u5373\u53EF\u81EA\u7531\u6DFB\u52A0 API \u6216\u672C\u5730 CLI\u3002"
+        text: "\u5F53\u524D\u672A\u914D\u7F6E\u5185\u7F6E\u6A21\u578B\u9884\u8BBE\u3002\u70B9\u51FB\u4E0A\u65B9\u4EFB\u610F\u6A21\u677F\u586B\u5165 API Key \u5373\u53EF\u4F53\u9A8C 1 \u79D2\u7EA7\u6D41\u5F0F\u4F34\u804A\u3002"
       });
     } else {
       for (let i = 0; i < s.apiProfiles.length; i++) {
         this.renderProfileCard(containerEl, s.apiProfiles[i], i);
       }
     }
-    new import_obsidian6.Setting(containerEl).setName("\u4E0A\u4E0B\u6587\u63D0\u53D6\u884C\u6570\u534A\u5F84").setDesc("Markdown \u6279\u6CE8\u5411\u5185\u7F6E Agent \u53D1\u9001\u6279\u6CE8\u524D\u540E\u5404\u591A\u5C11\u884C\u539F\u6587\u4F5C\u4E3A\u4E0A\u4E0B\u6587\uFF08\u9ED8\u8BA4 25 \u884C\uFF09\u3002").addText((text) => {
+    new import_obsidian8.Setting(containerEl).setName("\u4E0A\u4E0B\u6587\u63D0\u53D6\u884C\u6570\u534A\u5F84").setDesc("\u53D1\u9001\u6279\u6CE8\u524D\u540E\u5404\u591A\u5C11\u884C\u539F\u6587\uFF08\u542B\u81EA\u52A8\u5C55\u5F00\u7684\u5468\u8FB9\u53CC\u94FE\u5361\u7247\u6458\u8981\uFF0C\u9ED8\u8BA4 25 \u884C\uFF09\u3002").addText((text) => {
       text.inputEl.type = "number";
       text.setValue(String(s.contextLinesRadius)).onChange(async (val) => {
         const n = parseInt(val, 10);
@@ -3571,7 +5108,7 @@ var CollabAnnotationsSettingTab = class extends import_obsidian6.PluginSettingTa
         }
       });
     });
-    new import_obsidian6.Setting(containerEl).setName("\u5185\u7F6E Agent \u7CFB\u7EDF\u63D0\u793A\u8BCD").setDesc("\u63A7\u5236\u6279\u6CE8\u56DE\u590D\u98CE\u683C\u4E0E Obsidian \u516C\u5F0F\u683C\u5F0F\u89C4\u8303\u3002").addTextArea((ta) => {
+    new import_obsidian8.Setting(containerEl).setName("\u5185\u7F6E Agent \u7CFB\u7EDF\u63D0\u793A\u8BCD").setDesc("\u63A7\u5236\u56DE\u7B54\u98CE\u683C\u3001\u5B9E\u4E8B\u6C42\u662F\u8FB9\u754C\u4E0E Obsidian \u6570\u5B66\u516C\u5F0F\u89C4\u8303\u3002").addTextArea((ta) => {
       ta.inputEl.rows = 5;
       ta.inputEl.addClass("ca-settings-textarea");
       ta.setValue(s.agentSystemPrompt).onChange(async (val) => {
@@ -3579,60 +5116,112 @@ var CollabAnnotationsSettingTab = class extends import_obsidian6.PluginSettingTa
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian6.Setting(containerEl).setName("PDF \u4F34\u968F\u7B14\u8BB0\u4E0E\u6846\u9009\u622A\u56FE").setHeading();
-    new import_obsidian6.Setting(containerEl).setName("PDF \u4F34\u968F\u6279\u6CE8\u6587\u4EF6\u540E\u7F00").setDesc("\u9ED8\u8BA4\u201C \u6279\u6CE8\u201D\uFF0C\u4F8B\u5982 `\u7EBF\u6027\u4EE3\u6570 \u65AF\u7279\u6717.pdf` \u81EA\u52A8\u5BF9\u5E94 `\u7EBF\u6027\u4EE3\u6570 \u65AF\u7279\u6717 \u6279\u6CE8.md`\uFF08\u7981\u6B62\u4E0B\u5212\u7EBF\uFF09\u3002").addText(
+    new import_obsidian8.Setting(containerEl).setName("\u534F\u4F5C\u4E0E\u4EA4\u4E92").setHeading();
+    new import_obsidian8.Setting(containerEl).setName("\u9ED8\u8BA4\u7F72\u540D\uFF08\u4F5C\u8005\u6635\u79F0\uFF09").addText(
+      (text) => text.setPlaceholder("\u6211").setValue(s.authorName).onChange(async (val) => {
+        s.authorName = val.trim() || "\u6211";
+        await this.plugin.saveSettings();
+      })
+    );
+    new import_obsidian8.Setting(containerEl).setName("\u5185\u7F6E Agent \u56DE\u590D\u7F72\u540D").addText(
+      (text) => text.setPlaceholder("Agent").setValue(s.agentDisplayName).onChange(async (val) => {
+        s.agentDisplayName = val.trim() || "Agent";
+        await this.plugin.saveSettings();
+      })
+    );
+    new import_obsidian8.Setting(containerEl).setName("\u65B0\u5EFA\u6279\u6CE8\u9ED8\u8BA4\u5206\u7C7B").addDropdown((dd) => {
+      for (const cat of ALL_CATEGORIES) {
+        dd.addOption(cat, categoryToLabel(cat));
+      }
+      dd.setValue(s.defaultCategory).onChange(async (val) => {
+        s.defaultCategory = val;
+        await this.plugin.saveSettings();
+      });
+    });
+    new import_obsidian8.Setting(containerEl).setName("\u65B0\u5EFA\u6279\u6CE8 Callout \u9ED8\u8BA4\u6298\u53E0").setDesc("\u5F00\u542F\u540E\u4F7F\u7528 `> [!comment]-` \u9ED8\u8BA4\u6298\u53E0\uFF1B\u5173\u95ED\u5219\u9ED8\u8BA4\u5C55\u5F00\u3002").addToggle(
+      (toggle) => toggle.setValue(s.defaultCollapsed).onChange(async (val) => {
+        s.defaultCollapsed = val;
+        await this.plugin.saveSettings();
+      })
+    );
+    new import_obsidian8.Setting(containerEl).setName("\u5212\u8BCD\u540E\u663E\u793A\u60AC\u6D6E\u300C\u6279\u6CE8\u300D\u6309\u94AE").addToggle(
+      (toggle) => toggle.setValue(s.showFloatingButton).onChange(async (val) => {
+        s.showFloatingButton = val;
+        await this.plugin.saveSettings();
+      })
+    );
+    new import_obsidian8.Setting(containerEl).setName("\u60AC\u505C\u9AD8\u4EAE\u5757\u663E\u793A\u6279\u6CE8\u9884\u89C8\u6C14\u6CE1").addToggle(
+      (toggle) => toggle.setValue(s.enableHoverPreview).onChange(async (val) => {
+        s.enableHoverPreview = val;
+        await this.plugin.saveSettings();
+      })
+    );
+    new import_obsidian8.Setting(containerEl).setName("\u9605\u8BFB\u89C6\u56FE\u5212\u8BCD\u542F\u7528\u53F3\u952E\u6279\u6CE8\u83DC\u5355").addToggle(
+      (toggle) => toggle.setValue(s.enableReadingContextMenu).onChange(async (val) => {
+        s.enableReadingContextMenu = val;
+        await this.plugin.saveSettings();
+      })
+    );
+    new import_obsidian8.Setting(containerEl).setName("\u540C\u6B65\u5728 Markdown \u539F\u6587\u63D2\u5165 ==\u9AD8\u4EAE== \u8BED\u6CD5").setDesc("\u9ED8\u8BA4\u5173\u95ED\u4EE5\u4FDD\u62A4 LaTeX \u516C\u5F0F\u4E0E\u53CC\u94FE\u3002").addToggle(
+      (toggle) => toggle.setValue(s.wrapMarkdownHighlight).onChange(async (val) => {
+        s.wrapMarkdownHighlight = val;
+        await this.plugin.saveSettings();
+      })
+    );
+    new import_obsidian8.Setting(containerEl).setName("PDF \u4F34\u968F\u7B14\u8BB0\u4E0E\u6846\u9009\u622A\u56FE").setHeading();
+    new import_obsidian8.Setting(containerEl).setName("PDF \u4F34\u968F\u6279\u6CE8\u6587\u4EF6\u540E\u7F00").setDesc("\u9ED8\u8BA4\u201C \u6279\u6CE8\u201D\uFF0C\u81EA\u52A8\u7981\u7528\u4E0B\u5212\u7EBF\u3002").addText(
       (text) => text.setPlaceholder(" \u6279\u6CE8").setValue(s.pdfCompanionSuffix).onChange(async (val) => {
         s.pdfCompanionSuffix = (val || " \u6279\u6CE8").replace(/_/g, " ");
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName("PDF \u4F34\u968F\u6279\u6CE8\u76EE\u5F55\uFF08\u7559\u7A7A\u5219\u653E PDF \u540C\u76EE\u5F55\uFF09").addText(
+    new import_obsidian8.Setting(containerEl).setName("PDF \u4F34\u968F\u6279\u6CE8\u76EE\u5F55\uFF08\u7559\u7A7A\u5219\u653E PDF \u540C\u76EE\u5F55\uFF09").addText(
       (text) => text.setPlaceholder("\u7559\u7A7A = \u4E0E PDF \u540C\u76EE\u5F55").setValue(s.pdfCompanionFolder).onChange(async (val) => {
         s.pdfCompanionFolder = val.trim().replace(/_/g, "-");
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName("PDF \u6846\u9009\u622A\u56FE\u5B58\u653E\u76EE\u5F55").addText(
+    new import_obsidian8.Setting(containerEl).setName("PDF \u6846\u9009\u622A\u56FE\u5B58\u653E\u76EE\u5F55").addText(
       (text) => text.setPlaceholder("\u6279\u6CE8\u9644\u4EF6").setValue(s.attachmentFolder).onChange(async (val) => {
         s.attachmentFolder = (val.trim() || "\u6279\u6CE8\u9644\u4EF6").replace(/_/g, "-");
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName("PDF \u77E9\u5F62\u6846\u9009\u5FEB\u6377\u4FEE\u9970\u952E").addDropdown(
+    new import_obsidian8.Setting(containerEl).setName("PDF \u77E9\u5F62\u6846\u9009\u5FEB\u6377\u4FEE\u9970\u952E").addDropdown(
       (dd) => dd.addOption("alt", "Alt + \u62D6\u62FD\uFF08\u63A8\u8350\uFF09").addOption("shift", "Shift + \u62D6\u62FD").addOption("ctrl", "Ctrl / Cmd + \u62D6\u62FD").setValue(s.pdfRectModifier).onChange(async (val) => {
         s.pdfRectModifier = val;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName("\u5916\u90E8 Agent \u5F85\u529E\u7D22\u5F15\u4E0E\u5BFC\u51FA").setHeading();
-    new import_obsidian6.Setting(containerEl).setName("\u81EA\u52A8\u7EF4\u62A4\u5168\u5E93\u5F85\u56DE\u590D\u6279\u6CE8\u7D22\u5F15").addToggle(
+    new import_obsidian8.Setting(containerEl).setName("\u5916\u90E8 Agent \u901A\u9053\u4E0E\u5BFC\u51FA").setHeading();
+    new import_obsidian8.Setting(containerEl).setName("\u81EA\u52A8\u7EF4\u62A4\u5168\u5E93\u5F85\u56DE\u590D\u6279\u6CE8\u7D22\u5F15").addToggle(
       (toggle) => toggle.setValue(s.enableInboxFile).onChange(async (val) => {
         s.enableInboxFile = val;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName("\u5F85\u529E\u7D22\u5F15\u6587\u4EF6\u8DEF\u5F84").addText(
+    new import_obsidian8.Setting(containerEl).setName("\u5F85\u529E\u7D22\u5F15\u6587\u4EF6\u8DEF\u5F84").addText(
       (text) => text.setPlaceholder("\u89C6\u56FE/\u6279\u6CE8\u5F85\u529E\u7D22\u5F15.md").setValue(s.inboxFilePath).onChange(async (val) => {
         s.inboxFilePath = (val.trim() || "\u89C6\u56FE/\u6279\u6CE8\u5F85\u529E\u7D22\u5F15.md").replace(/_/g, "-");
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName("\u9ED8\u8BA4\u6C47\u603B\u62A5\u544A\u5BFC\u51FA\u8DEF\u5F84").addText(
+    new import_obsidian8.Setting(containerEl).setName("\u9ED8\u8BA4\u6C47\u603B\u62A5\u544A\u5BFC\u51FA\u8DEF\u5F84").addText(
       (text) => text.setPlaceholder("\u89C6\u56FE/\u6279\u6CE8\u6C47\u603B\u62A5\u544A.md").setValue(s.exportDefaultPath).onChange(async (val) => {
         s.exportDefaultPath = (val.trim() || "\u89C6\u56FE/\u6279\u6CE8\u6C47\u603B\u62A5\u544A.md").replace(/_/g, "-");
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName("\u81EA\u52A8\u8865\u9F50\u77E5\u8BC6\u5E93 YAML \u5951\u7EA6\u5934").setDesc("\u4E3A\u65B0\u5EFA\u7684 PDF \u4F34\u968F\u7B14\u8BB0\u3001\u5F85\u529E\u7D22\u5F15\u4E0E\u5BFC\u51FA\u62A5\u544A\u81EA\u52A8\u5199\u5165\u5B8C\u6574 YAML Frontmatter\u3002").addToggle(
+    new import_obsidian8.Setting(containerEl).setName("\u81EA\u52A8\u8865\u9F50\u77E5\u8BC6\u5E93 YAML \u5951\u7EA6\u5934").addToggle(
       (toggle) => toggle.setValue(s.useVaultContractFrontmatter).onChange(async (val) => {
         s.useVaultContractFrontmatter = val;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName("\u7ACB\u5373\u91CD\u65B0\u626B\u63CF\u5168\u5E93\u5E76\u66F4\u65B0\u7D22\u5F15").addButton(
+    new import_obsidian8.Setting(containerEl).setName("\u7ACB\u5373\u91CD\u65B0\u626B\u63CF\u5168\u5E93\u5E76\u66F4\u65B0\u7D22\u5F15").addButton(
       (btn) => btn.setButtonText("\u7ACB\u5373\u540C\u6B65").onClick(async () => {
         await this.plugin.rebuildAndSyncInbox();
-        new import_obsidian6.Notice("\u5DF2\u5B8C\u6210\u5168\u5E93\u6279\u6CE8\u626B\u63CF\u4E0E\u7D22\u5F15\u66F4\u65B0\u3002");
+        new import_obsidian8.Notice("\u5DF2\u5B8C\u6210\u5168\u5E93\u6279\u6CE8\u626B\u63CF\u4E0E\u7D22\u5F15\u66F4\u65B0\u3002");
       })
     );
   }
@@ -3642,25 +5231,25 @@ var CollabAnnotationsSettingTab = class extends import_obsidian6.PluginSettingTa
     const card = containerEl.createDiv({
       cls: `ca-profile-card ${isDefault ? "is-default" : ""}`
     });
-    const headSetting = new import_obsidian6.Setting(card).setName(`${isDefault ? "\u2605 " : ""}${profile.name}\uFF08${profile.mode === "openai-api" ? "HTTP API" : "\u672C\u5730 CLI"}\uFF09`).addButton(
+    const headSetting = new import_obsidian8.Setting(card).setName(`${profile.name} \xB7 ${profile.mode === "openai-api" ? "API" : "\u672C\u5730 CLI"}`).addButton(
       (btn) => btn.setButtonText(isDefault ? "\u5F53\u524D\u9ED8\u8BA4" : "\u8BBE\u4E3A\u9ED8\u8BA4").setDisabled(isDefault).onClick(async () => {
         s.activeProfileId = profile.id;
         await this.plugin.saveSettings();
         this.display();
       })
     ).addButton(
-      (btn) => btn.setButtonText("\u6D4B\u8BD5").onClick(async () => {
+      (btn) => btn.setButtonText("\u6D4B\u8BD5\u6D41\u5F0F\u8FDE\u63A5").onClick(async () => {
         btn.setDisabled(true);
         btn.setButtonText("\u6D4B\u8BD5\u4E2D\u2026");
-        resultEl.setText("\u6B63\u5728\u6D4B\u8BD5\u6A21\u578B\u8FDE\u63A5\u2026");
+        resultEl.setText("\u6B63\u5728\u9A8C\u8BC1\u6D41\u5F0F\u63A5\u53E3\u8FDE\u63A5\u2026");
         try {
           const reply = await testApiProfileConnection(this.app, profile, s.agentSystemPrompt);
-          resultEl.setText(`\u8FDE\u63A5\u6210\u529F\uFF1A${reply.slice(0, 200)}`);
+          resultEl.setText(`\u8FDE\u63A5\u6210\u529F\uFF1A${reply.slice(0, 180)}`);
         } catch (err) {
           resultEl.setText(`\u5931\u8D25\uFF1A${err instanceof Error ? err.message : String(err)}`);
         } finally {
           btn.setDisabled(false);
-          btn.setButtonText("\u6D4B\u8BD5");
+          btn.setButtonText("\u6D4B\u8BD5\u6D41\u5F0F\u8FDE\u63A5");
         }
       })
     ).addButton(
@@ -3674,54 +5263,54 @@ var CollabAnnotationsSettingTab = class extends import_obsidian6.PluginSettingTa
       })
     );
     headSetting.settingEl.addClass("ca-profile-head-setting");
-    new import_obsidian6.Setting(card).setName("\u9884\u8BBE\u540D\u79F0").addText(
+    new import_obsidian8.Setting(card).setName("\u9884\u8BBE\u540D\u79F0").addText(
       (t) => t.setValue(profile.name).onChange(async (v) => {
         profile.name = v.trim() || `\u9884\u8BBE ${idx + 1}`;
         await this.plugin.saveSettings();
       })
     );
     if (profile.mode === "openai-api") {
-      new import_obsidian6.Setting(card).setName("Base URL").addText(
-        (t) => t.setPlaceholder("https://api.openai.com/v1").setValue(profile.baseUrl).onChange(async (v) => {
+      new import_obsidian8.Setting(card).setName("Base URL").addText(
+        (t) => t.setPlaceholder("https://api.deepseek.com/v1").setValue(profile.baseUrl).onChange(async (v) => {
           profile.baseUrl = v.trim();
           await this.plugin.saveSettings();
         })
       );
-      new import_obsidian6.Setting(card).setName("API Key").addText((t) => {
+      new import_obsidian8.Setting(card).setName("API Key").addText((t) => {
         t.inputEl.type = "password";
         t.inputEl.autocomplete = "off";
-        t.setPlaceholder("\u672C\u5730\u6A21\u578B\u53EF\u7559\u7A7A").setValue(profile.apiKey).onChange(async (v) => {
+        t.setPlaceholder("Ollama \u7B49\u672C\u5730\u6A21\u578B\u53EF\u7559\u7A7A").setValue(profile.apiKey).onChange(async (v) => {
           profile.apiKey = v.trim();
           await this.plugin.saveSettings();
         });
       });
-      new import_obsidian6.Setting(card).setName("\u6A21\u578B ID").addText(
-        (t) => t.setPlaceholder("gpt-4o / deepseek-chat / gemini-2.5-pro").setValue(profile.model).onChange(async (v) => {
+      new import_obsidian8.Setting(card).setName("\u6A21\u578B ID").addText(
+        (t) => t.setPlaceholder("deepseek-chat / gemini-2.5-flash / gpt-4o").setValue(profile.model).onChange(async (v) => {
           profile.model = v.trim();
           await this.plugin.saveSettings();
         })
       );
-      new import_obsidian6.Setting(card).setName("\u53D1\u9001 PDF \u622A\u56FE\u7ED9\u89C6\u89C9\u6A21\u578B").addToggle(
+      new import_obsidian8.Setting(card).setName("\u53D1\u9001 PDF \u6846\u9009\u622A\u56FE\u7ED9\u89C6\u89C9\u6A21\u578B").addToggle(
         (tg) => tg.setValue(profile.sendImages).onChange(async (v) => {
           profile.sendImages = v;
           await this.plugin.saveSettings();
         })
       );
     } else {
-      new import_obsidian6.Setting(card).setName("CLI \u547D\u4EE4").addText(
-        (t) => t.setPlaceholder("claude / codex / python").setValue(profile.cliCommand).onChange(async (v) => {
+      new import_obsidian8.Setting(card).setName("CLI \u547D\u4EE4").addText(
+        (t) => t.setPlaceholder("claude / codex").setValue(profile.cliCommand).onChange(async (v) => {
           profile.cliCommand = v.trim();
           await this.plugin.saveSettings();
         })
       );
-      new import_obsidian6.Setting(card).setName("CLI \u53C2\u6570").addText(
+      new import_obsidian8.Setting(card).setName("CLI \u53C2\u6570").addText(
         (t) => t.setPlaceholder("-p").setValue(profile.cliArgs).onChange(async (v) => {
           profile.cliArgs = v.trim();
           await this.plugin.saveSettings();
         })
       );
     }
-    new import_obsidian6.Setting(card).setName("\u8D85\u65F6\u65F6\u95F4\uFF08\u79D2\uFF09").addText((t) => {
+    new import_obsidian8.Setting(card).setName("\u8D85\u65F6\u65F6\u95F4\uFF08\u79D2\uFF09").addText((t) => {
       t.inputEl.type = "number";
       t.setValue(String(profile.timeoutSeconds || 90)).onChange(async (v) => {
         const n = parseInt(v, 10);
@@ -3736,26 +5325,35 @@ var CollabAnnotationsSettingTab = class extends import_obsidian6.PluginSettingTa
 };
 
 // src/sidebar-view.ts
-var import_obsidian7 = require("obsidian");
+var import_obsidian9 = require("obsidian");
 var COLLAB_ANNOTATIONS_VIEW_TYPE = "collab-annotations-view";
-var CollabAnnotationsSidebarView = class extends import_obsidian7.ItemView {
+var CollabAnnotationsSidebarView = class extends import_obsidian9.ItemView {
   actions;
   activeTab = "current";
   statusFilter = "all";
   categoryFilter = "all";
   kindFilter = "all";
+  searchOpen = false;
   searchQuery = "";
   focusedThreadId = null;
   editingReplyKey = null;
   selectedProfileByThread = /* @__PURE__ */ new Map();
-  busyAgentThreads = /* @__PURE__ */ new Set();
+  expandedTraceKeys = /* @__PURE__ */ new Set();
+  liveReasoningExpanded = /* @__PURE__ */ new Map();
+  lastStreamRenderByThread = /* @__PURE__ */ new Map();
   activeDocPath = null;
   activeDocIsPdf = false;
   unsubscribeIndex = null;
+  unsubscribeStream = null;
   listContainer = null;
   headerCountCurrent = null;
   headerCountInbox = null;
-  boxModeBtn = null;
+  instantBtnEl = null;
+  filterBtnEl = null;
+  pdfBoxIndicatorEl = null;
+  searchBarWrap = null;
+  searchInputEl = null;
+  activeFilterStripEl = null;
   constructor(leaf, actions) {
     super(leaf);
     this.actions = actions;
@@ -3776,10 +5374,15 @@ var CollabAnnotationsSidebarView = class extends import_obsidian7.ItemView {
     this.unsubscribeIndex = this.actions.getIndexManager().onChange(() => {
       this.renderThreadList();
     });
+    this.unsubscribeStream = this.actions.onStreamChange((threadId) => {
+      this.updateLiveStreamSlot(threadId);
+    });
   }
   async onClose() {
     this.unsubscribeIndex?.();
     this.unsubscribeIndex = null;
+    this.unsubscribeStream?.();
+    this.unsubscribeStream = null;
     this.contentEl.empty();
   }
   notifyActiveLeafChanged() {
@@ -3787,21 +5390,13 @@ var CollabAnnotationsSidebarView = class extends import_obsidian7.ItemView {
     this.renderThreadList();
   }
   notifySettingsChanged() {
+    this.syncHeaderChromeState();
     this.renderThreadList();
   }
   notifyPdfBoxModeChanged(active) {
-    if (this.boxModeBtn) {
-      this.boxModeBtn.classList.toggle("is-active", active);
-      const label = this.boxModeBtn.querySelector(".ca-tool-label");
-      if (label) {
-        label.textContent = active ? "\u6846\u9009:\u5F00" : "\u6846\u9009";
-      }
+    if (this.pdfBoxIndicatorEl) {
+      this.pdfBoxIndicatorEl.classList.toggle("is-hidden", !active);
     }
-  }
-  setAgentBusy(threadId, busy) {
-    if (busy) this.busyAgentThreads.add(threadId);
-    else this.busyAgentThreads.delete(threadId);
-    this.renderThreadList();
   }
   focusThread(_filePath, threadId) {
     this.focusedThreadId = threadId;
@@ -3811,24 +5406,27 @@ var CollabAnnotationsSidebarView = class extends import_obsidian7.ItemView {
     if (!inCurrent) {
       this.statusFilter = "all";
       this.categoryFilter = "all";
+      this.kindFilter = "all";
     }
     this.buildShell();
     this.renderThreadList();
     window.setTimeout(() => {
-      const card = this.contentEl.querySelector(`.ca-thread-card[data-thread-id="${threadId}"]`);
+      const card = this.contentEl.querySelector(
+        `.ca-thread-item[data-thread-id="${threadId}"]`
+      );
       if (card) {
         card.scrollIntoView({ behavior: "smooth", block: "center" });
         card.classList.remove("ca-flash-target");
         void card.offsetWidth;
         card.classList.add("ca-flash-target");
-        const input = card.querySelector("textarea.ca-reply-input");
+        const input = card.querySelector("textarea.ca-composer-input");
         input?.focus();
-        window.setTimeout(() => card.classList.remove("ca-flash-target"), 1800);
+        window.setTimeout(() => card.classList.remove("ca-flash-target"), 1600);
       }
-    }, 80);
+    }, 60);
   }
   updateActiveDocumentContext() {
-    const activeView = this.app.workspace.getActiveViewOfType(import_obsidian7.MarkdownView);
+    const activeView = this.app.workspace.getActiveViewOfType(import_obsidian9.MarkdownView);
     if (activeView?.file) {
       this.activeDocPath = activeView.file.path;
       this.activeDocIsPdf = false;
@@ -3837,7 +5435,7 @@ var CollabAnnotationsSidebarView = class extends import_obsidian7.ItemView {
     const activeLeaf = this.app.workspace.getMostRecentLeaf();
     if (activeLeaf && activeLeaf.view !== this) {
       const file = activeLeaf.view.file;
-      if (file instanceof import_obsidian7.TFile) {
+      if (file instanceof import_obsidian9.TFile) {
         this.activeDocPath = file.path;
         this.activeDocIsPdf = file.extension.toLowerCase() === "pdf";
         return;
@@ -3846,14 +5444,14 @@ var CollabAnnotationsSidebarView = class extends import_obsidian7.ItemView {
     if (!this.activeDocPath) {
       const mdLeaf = this.app.workspace.getLeavesOfType("markdown")[0];
       const mdFile = mdLeaf?.view?.file;
-      if (mdFile instanceof import_obsidian7.TFile) {
+      if (mdFile instanceof import_obsidian9.TFile) {
         this.activeDocPath = mdFile.path;
         this.activeDocIsPdf = false;
         return;
       }
       const pdfLeaf = this.app.workspace.getLeavesOfType("pdf")[0];
       const pdfFile = pdfLeaf?.view?.file;
-      if (pdfFile instanceof import_obsidian7.TFile) {
+      if (pdfFile instanceof import_obsidian9.TFile) {
         this.activeDocPath = pdfFile.path;
         this.activeDocIsPdf = true;
       }
@@ -3862,172 +5460,239 @@ var CollabAnnotationsSidebarView = class extends import_obsidian7.ItemView {
   getCurrentDocumentThreads() {
     if (!this.activeDocPath) return [];
     const idx = this.actions.getIndexManager();
-    if (this.activeDocIsPdf) {
-      return idx.getThreadsForPdf(this.activeDocPath);
-    }
-    return idx.getThreadsForFile(this.activeDocPath);
+    return this.activeDocIsPdf ? idx.getThreadsForPdf(this.activeDocPath) : idx.getThreadsForFile(this.activeDocPath);
   }
-  createToolButton(parent, iconName, label, title, extraCls = "") {
-    const btn = parent.createEl("button", {
-      cls: `ca-tool-btn ${extraCls}`.trim(),
-      attr: { type: "button", title }
-    });
-    const iconEl = btn.createSpan({ cls: "ca-tool-icon" });
-    (0, import_obsidian7.setIcon)(iconEl, iconName);
-    btn.createSpan({ cls: "ca-tool-label", text: label });
-    return btn;
+  hasActiveFilters() {
+    return this.statusFilter !== "all" || this.categoryFilter !== "all" || this.activeTab === "inbox" && this.kindFilter !== "all";
   }
   buildShell() {
     const { contentEl } = this;
     contentEl.empty();
     contentEl.addClass("ca-sidebar");
-    const topBar = contentEl.createDiv({ cls: "ca-sidebar-topbar" });
-    const segmented = topBar.createDiv({ cls: "ca-segmented" });
-    const tabCurrent = segmented.createEl("button", {
-      cls: `ca-seg-btn ${this.activeTab === "current" ? "is-active" : ""}`,
+    const header = contentEl.createDiv({ cls: "ca-header" });
+    const tabs = header.createDiv({ cls: "ca-tabs" });
+    const tabCurrent = tabs.createEl("button", {
+      cls: `ca-tab ${this.activeTab === "current" ? "is-active" : ""}`,
       attr: { type: "button" }
     });
-    tabCurrent.createSpan({ cls: "ca-seg-label", text: "\u5F53\u524D\u6587\u6863" });
-    this.headerCountCurrent = tabCurrent.createSpan({ cls: "ca-seg-badge", text: "0" });
+    tabCurrent.createSpan({ text: "\u672C\u6587" });
+    this.headerCountCurrent = tabCurrent.createSpan({ cls: "ca-tab-count", text: "0" });
     tabCurrent.addEventListener("click", () => {
+      if (this.activeTab === "current") return;
       this.activeTab = "current";
       this.buildShell();
       this.renderThreadList();
     });
-    const tabInbox = segmented.createEl("button", {
-      cls: `ca-seg-btn ${this.activeTab === "inbox" ? "is-active" : ""}`,
+    const tabInbox = tabs.createEl("button", {
+      cls: `ca-tab ${this.activeTab === "inbox" ? "is-active" : ""}`,
       attr: { type: "button" }
     });
-    tabInbox.createSpan({ cls: "ca-seg-label", text: "\u5168\u5E93\u5F85\u529E" });
-    this.headerCountInbox = tabInbox.createSpan({ cls: "ca-seg-badge", text: "0" });
+    tabInbox.createSpan({ text: "\u5168\u5E93" });
+    this.headerCountInbox = tabInbox.createSpan({ cls: "ca-tab-count", text: "0" });
     tabInbox.addEventListener("click", () => {
+      if (this.activeTab === "inbox") return;
       this.activeTab = "inbox";
       this.buildShell();
       this.renderThreadList();
     });
-    const tools = contentEl.createDiv({ cls: "ca-toolbar ca-toolbar-4" });
-    this.boxModeBtn = this.createToolButton(
-      tools,
-      "crop",
-      this.actions.isPdfBoxMode() ? "\u6846\u9009:\u5F00" : "\u6846\u9009",
-      "\u5F00\u542F/\u5173\u95ED PDF \u77E9\u5F62\u533A\u57DF\u6846\u9009\u622A\u56FE\u6A21\u5F0F\uFF08\u5E73\u65F6\u4E5F\u53EF\u6309 Alt+\u62D6\u62FD\uFF09",
-      this.actions.isPdfBoxMode() ? "is-active" : ""
-    );
-    this.boxModeBtn.addEventListener("click", () => this.actions.onTogglePdfBoxMode());
-    const copyAgentBtn = this.createToolButton(
-      tools,
-      "bot",
-      "\u53D1Agent",
-      "\u590D\u5236\u5F85\u56DE\u590D\u6279\u6CE8\u4EFB\u52A1\u63D0\u793A\u8BCD\uFF0C\u7C98\u8D34\u7ED9 Antigravity / Claude Code / Codex"
-    );
-    copyAgentBtn.addEventListener("click", async () => {
-      const threads = this.activeTab === "current" ? this.getCurrentDocumentThreads() : this.actions.getIndexManager().getAllThreads();
-      const openCount = threads.filter((t) => t.status === "open").length;
-      if (openCount === 0) {
-        new import_obsidian7.Notice("\u5F53\u524D\u89C6\u56FE\u6CA1\u6709\u5F85\u56DE\u590D\u7684\u6279\u6CE8\u3002");
-        return;
-      }
-      const label = this.activeTab === "current" && this.activeDocPath ? this.activeDocPath : "\u5168\u5E93\u5F85\u529E";
-      const prompt = buildExternalAgentPrompt(this.actions.getSettings(), threads, label);
-      await navigator.clipboard.writeText(prompt);
-      new import_obsidian7.Notice(`\u5DF2\u590D\u5236 ${openCount} \u6761\u5F85\u56DE\u590D\u6279\u6CE8\u7684\u5916\u90E8 Agent \u4EFB\u52A1\u63D0\u793A\u8BCD\u3002`);
+    const headerActions = header.createDiv({ cls: "ca-header-actions" });
+    this.pdfBoxIndicatorEl = headerActions.createEl("button", {
+      cls: `ca-box-pill ${this.actions.isPdfBoxMode() ? "" : "is-hidden"}`,
+      text: "\u6846\u9009\u4E2D",
+      attr: { type: "button", title: "\u70B9\u51FB\u9000\u51FA PDF \u6846\u9009\u6A21\u5F0F\uFF08\u6216\u6309 Esc\uFF09" }
     });
-    const exportBtn = this.createToolButton(
-      tools,
-      "file-output",
-      "\u5BFC\u51FA",
-      "\u5C06\u5F53\u524D\u6587\u6863\u6216\u5168\u5E93\u6279\u6CE8\u6309\u5206\u7C7B\u4E0E\u72B6\u6001\u6C47\u603B\u5BFC\u51FA\u4E3A Markdown \u590D\u76D8\u62A5\u544A"
-    );
-    exportBtn.addEventListener("click", () => {
-      this.actions.onOpenExportModal(this.activeDocPath ? this.getCurrentDocumentThreads() : null);
-    });
-    const syncBtn = this.createToolButton(
-      tools,
-      "refresh-cw",
-      "\u540C\u6B65",
-      "\u91CD\u65B0\u626B\u63CF\u5168\u5E93\u6279\u6CE8\u5E76\u5237\u65B0\u5916\u90E8 Agent \u5F85\u529E\u7D22\u5F15\u6587\u4EF6"
-    );
-    syncBtn.addEventListener("click", async () => {
-      await this.actions.onSyncInboxNow();
-      new import_obsidian7.Notice("\u5168\u5E93\u6279\u6CE8\u4E0E\u5F85\u529E\u7D22\u5F15\u5DF2\u5237\u65B0\u3002");
-    });
-    const filterBar = contentEl.createDiv({ cls: "ca-filters" });
-    const statuses = [
-      ["all", "\u5168\u90E8", ""],
-      ["open", "\u5F85\u56DE\u590D", "dot-open"],
-      ["replied", "\u5DF2\u56DE\u590D", "dot-replied"],
-      ["resolved", "\u5DF2\u89E3\u51B3", "dot-resolved"]
-    ];
-    const chipRow = filterBar.createDiv({ cls: "ca-chip-row" });
-    for (const [val, label, dotCls] of statuses) {
-      const chip = chipRow.createEl("button", {
-        cls: `ca-chip ${this.statusFilter === val ? "is-active" : ""}`,
-        attr: { type: "button" }
-      });
-      if (dotCls) chip.createSpan({ cls: `ca-chip-dot ${dotCls}` });
-      chip.createSpan({ text: label });
-      chip.addEventListener("click", () => {
-        this.statusFilter = val;
-        this.buildShell();
-        this.renderThreadList();
-      });
-    }
-    const catRow = filterBar.createDiv({ cls: "ca-chip-row" });
-    const allCatChip = catRow.createEl("button", {
-      cls: `ca-chip ${this.categoryFilter === "all" ? "is-active" : ""}`,
-      text: "\u5168\u90E8\u5206\u7C7B",
+    this.pdfBoxIndicatorEl.addEventListener("click", () => this.actions.onTogglePdfBoxMode());
+    this.instantBtnEl = headerActions.createEl("button", {
+      cls: "ca-icon-ghost",
       attr: { type: "button" }
     });
-    allCatChip.addEventListener("click", () => {
-      this.categoryFilter = "all";
-      this.buildShell();
+    (0, import_obsidian9.setIcon)(this.instantBtnEl, "zap");
+    this.instantBtnEl.addEventListener("click", async () => {
+      const next = !this.actions.getSettings().autoInstantReply;
+      await this.actions.onToggleInstantMode(next);
+      this.syncHeaderChromeState();
+      new import_obsidian9.Notice(next ? "\u5373\u65F6\u4F34\u804A\u5DF2\u5F00\u542F\uFF1A\u6279\u6CE8\u540E\u7ACB\u5373\u6D41\u5F0F\u56DE\u590D\u3002" : "\u5DF2\u5207\u4E3A\u9759\u9ED8\u6279\u6CE8\u6A21\u5F0F\u3002");
+    });
+    const searchToggleBtn = headerActions.createEl("button", {
+      cls: `ca-icon-ghost ${this.searchOpen || this.searchQuery ? "is-active" : ""}`,
+      attr: { type: "button", title: "\u641C\u7D22\u6279\u6CE8" }
+    });
+    (0, import_obsidian9.setIcon)(searchToggleBtn, "search");
+    searchToggleBtn.addEventListener("click", () => {
+      this.searchOpen = !this.searchOpen;
+      if (!this.searchOpen && this.searchQuery) {
+        this.searchQuery = "";
+        if (this.searchInputEl) this.searchInputEl.value = "";
+        this.renderThreadList();
+      }
+      this.searchBarWrap?.classList.toggle("is-hidden", !this.searchOpen);
+      searchToggleBtn.classList.toggle("is-active", this.searchOpen);
+      if (this.searchOpen) {
+        window.setTimeout(() => this.searchInputEl?.focus(), 20);
+      }
+    });
+    this.filterBtnEl = headerActions.createEl("button", {
+      cls: "ca-icon-ghost ca-filter-btn",
+      attr: { type: "button", title: "\u7B5B\u9009\u72B6\u6001\u4E0E\u5206\u7C7B" }
+    });
+    (0, import_obsidian9.setIcon)(this.filterBtnEl, "sliders-horizontal");
+    this.filterBtnEl.addEventListener("click", (ev) => this.openFilterMenu(ev));
+    const moreBtn = headerActions.createEl("button", {
+      cls: "ca-icon-ghost",
+      attr: { type: "button", title: "\u66F4\u591A\u64CD\u4F5C" }
+    });
+    (0, import_obsidian9.setIcon)(moreBtn, "more-horizontal");
+    moreBtn.addEventListener("click", (ev) => this.openMoreMenu(ev));
+    this.searchBarWrap = contentEl.createDiv({
+      cls: `ca-search-drawer ${this.searchOpen || this.searchQuery ? "" : "is-hidden"}`
+    });
+    const searchIc = this.searchBarWrap.createSpan({ cls: "ca-search-icon" });
+    (0, import_obsidian9.setIcon)(searchIc, "search");
+    this.searchInputEl = this.searchBarWrap.createEl("input", {
+      cls: "ca-search-input",
+      attr: { type: "search", placeholder: "\u641C\u7D22\u9009\u6587\u3001\u7B14\u8BB0\u6216\u5BF9\u8BDD\u2026" }
+    });
+    this.searchInputEl.value = this.searchQuery;
+    this.searchInputEl.addEventListener("input", () => {
+      this.searchQuery = this.searchInputEl?.value.trim().toLowerCase() ?? "";
       this.renderThreadList();
     });
-    for (const cat of ALL_CATEGORIES) {
-      const cChip = catRow.createEl("button", {
-        cls: `ca-chip ca-cat-chip-${cat} ${this.categoryFilter === cat ? "is-active" : ""}`,
-        text: categoryToLabel(cat),
-        attr: { type: "button" }
+    this.activeFilterStripEl = contentEl.createDiv({ cls: "ca-active-filters is-hidden" });
+    this.listContainer = contentEl.createDiv({ cls: "ca-thread-feed" });
+    this.syncHeaderChromeState();
+  }
+  syncHeaderChromeState() {
+    const settings = this.actions.getSettings();
+    if (this.instantBtnEl) {
+      this.instantBtnEl.classList.toggle("is-accent-on", settings.autoInstantReply);
+      this.instantBtnEl.title = settings.autoInstantReply ? "\u5373\u65F6\u4F34\u804A\u5DF2\u5F00\uFF08\u5212\u8BCD/\u8FFD\u95EE\u81EA\u52A8\u6D41\u5F0F\u56DE\u590D\uFF0C\u70B9\u51FB\u5207\u9759\u9ED8\uFF09" : "\u9759\u9ED8\u6279\u6CE8\u6A21\u5F0F\uFF08\u70B9\u51FB\u5F00\u542F\u5373\u65F6\u4F34\u804A\uFF09";
+    }
+    if (this.filterBtnEl) {
+      this.filterBtnEl.classList.toggle("has-active-filter", this.hasActiveFilters());
+    }
+    if (this.pdfBoxIndicatorEl) {
+      this.pdfBoxIndicatorEl.classList.toggle("is-hidden", !this.actions.isPdfBoxMode());
+    }
+    this.renderActiveFilterStrip();
+  }
+  renderActiveFilterStrip() {
+    const el = this.activeFilterStripEl;
+    if (!el) return;
+    el.empty();
+    if (!this.hasActiveFilters()) {
+      el.classList.add("is-hidden");
+      return;
+    }
+    el.classList.remove("is-hidden");
+    const labels = [];
+    if (this.statusFilter !== "all") labels.push(statusToLabel(this.statusFilter));
+    if (this.categoryFilter !== "all") labels.push(categoryToLabel(this.categoryFilter));
+    if (this.activeTab === "inbox" && this.kindFilter !== "all") {
+      labels.push(this.kindFilter === "pdf" ? "PDF" : "Markdown");
+    }
+    el.createSpan({ cls: "ca-active-filter-text", text: `\u7B5B\u9009\uFF1A${labels.join(" \xB7 ")}` });
+    const clearBtn = el.createEl("button", {
+      cls: "ca-inline-link-btn",
+      text: "\u6E05\u9664",
+      attr: { type: "button" }
+    });
+    clearBtn.addEventListener("click", () => {
+      this.statusFilter = "all";
+      this.categoryFilter = "all";
+      this.kindFilter = "all";
+      this.syncHeaderChromeState();
+      this.renderThreadList();
+    });
+  }
+  openFilterMenu(ev) {
+    const menu = new import_obsidian9.Menu();
+    const statuses = [
+      ["all", "\u5168\u90E8\u72B6\u6001"],
+      ["open", "\u5F85\u56DE\u590D"],
+      ["replied", "\u5DF2\u56DE\u590D"],
+      ["resolved", "\u5DF2\u89E3\u51B3"]
+    ];
+    for (const [val, label] of statuses) {
+      menu.addItem((item) => {
+        item.setTitle(label).setChecked(this.statusFilter === val).onClick(() => {
+          this.statusFilter = val;
+          this.syncHeaderChromeState();
+          this.renderThreadList();
+        });
       });
-      cChip.addEventListener("click", () => {
-        this.categoryFilter = cat;
-        this.buildShell();
+    }
+    menu.addSeparator();
+    menu.addItem((item) => {
+      item.setTitle("\u5168\u90E8\u5206\u7C7B").setChecked(this.categoryFilter === "all").onClick(() => {
+        this.categoryFilter = "all";
+        this.syncHeaderChromeState();
         this.renderThreadList();
+      });
+    });
+    for (const cat of ALL_CATEGORIES) {
+      menu.addItem((item) => {
+        item.setTitle(categoryToLabel(cat)).setChecked(this.categoryFilter === cat).onClick(() => {
+          this.categoryFilter = cat;
+          this.syncHeaderChromeState();
+          this.renderThreadList();
+        });
       });
     }
     if (this.activeTab === "inbox") {
-      const kindRow = filterBar.createDiv({ cls: "ca-chip-row" });
+      menu.addSeparator();
       const kinds = [
-        ["all", "\u5168\u90E8\u6765\u6E90"],
-        ["markdown", "Markdown"],
-        ["pdf", "PDF"]
+        ["all", "\u5168\u90E8\u6765\u6E90\uFF08Markdown + PDF\uFF09"],
+        ["markdown", "\u4EC5 Markdown \u7B14\u8BB0"],
+        ["pdf", "\u4EC5 PDF \u6279\u6CE8"]
       ];
       for (const [val, label] of kinds) {
-        const chip = kindRow.createEl("button", {
-          cls: `ca-chip ca-chip-kind ${this.kindFilter === val ? "is-active" : ""}`,
-          text: label,
-          attr: { type: "button" }
-        });
-        chip.addEventListener("click", () => {
-          this.kindFilter = val;
-          this.buildShell();
-          this.renderThreadList();
+        menu.addItem((item) => {
+          item.setTitle(label).setChecked(this.kindFilter === val).onClick(() => {
+            this.kindFilter = val;
+            this.syncHeaderChromeState();
+            this.renderThreadList();
+          });
         });
       }
     }
-    const searchWrap = filterBar.createDiv({ cls: "ca-search-wrap" });
-    const searchIcon = searchWrap.createSpan({ cls: "ca-search-icon" });
-    (0, import_obsidian7.setIcon)(searchIcon, "search");
-    const searchInput = searchWrap.createEl("input", {
-      cls: "ca-search-input",
-      attr: { type: "search", placeholder: "\u641C\u7D22\u9009\u6587\u3001\u7B14\u8BB0\u6216\u56DE\u590D\u2026" }
+    menu.showAtMouseEvent(ev);
+  }
+  openMoreMenu(ev) {
+    const menu = new import_obsidian9.Menu();
+    const boxActive = this.actions.isPdfBoxMode();
+    menu.addItem((item) => {
+      item.setTitle(boxActive ? "\u5173\u95ED PDF \u6846\u9009\u622A\u56FE\u6A21\u5F0F" : "\u5F00\u542F PDF \u6846\u9009\u622A\u56FE\u6A21\u5F0F").setIcon("crop").setChecked(boxActive).onClick(() => this.actions.onTogglePdfBoxMode());
     });
-    searchInput.value = this.searchQuery;
-    searchInput.addEventListener("input", () => {
-      this.searchQuery = searchInput.value.trim().toLowerCase();
-      this.renderThreadList();
+    menu.addItem((item) => {
+      item.setTitle("\u590D\u5236\u5916\u90E8 Agent \u4EFB\u52A1\u63D0\u793A\u8BCD").setIcon("bot").onClick(async () => {
+        const threads = this.activeTab === "current" ? this.getCurrentDocumentThreads() : this.actions.getIndexManager().getAllThreads();
+        const openCount = threads.filter((t) => t.status === "open").length;
+        if (openCount === 0) {
+          new import_obsidian9.Notice("\u5F53\u524D\u89C6\u56FE\u6CA1\u6709\u5F85\u56DE\u590D\u7684\u6279\u6CE8\u3002");
+          return;
+        }
+        const label = this.activeTab === "current" && this.activeDocPath ? this.activeDocPath : "\u5168\u5E93\u5F85\u529E";
+        const prompt = buildExternalAgentPrompt(this.actions.getSettings(), threads, label);
+        await navigator.clipboard.writeText(prompt);
+        new import_obsidian9.Notice(`\u5DF2\u590D\u5236 ${openCount} \u6761\u5F85\u56DE\u590D\u6279\u6CE8\u7684\u5916\u90E8 Agent \u4EFB\u52A1\u63D0\u793A\u8BCD\u3002`);
+      });
     });
-    this.listContainer = contentEl.createDiv({ cls: "ca-thread-list" });
+    menu.addItem((item) => {
+      item.setTitle("\u5BFC\u51FA\u6279\u6CE8\u6C47\u603B\u62A5\u544A\u2026").setIcon("file-output").onClick(() => {
+        this.actions.onOpenExportModal(this.activeDocPath ? this.getCurrentDocumentThreads() : null);
+      });
+    });
+    menu.addItem((item) => {
+      item.setTitle("\u91CD\u65B0\u626B\u63CF\u5E76\u540C\u6B65\u5F85\u529E\u7D22\u5F15").setIcon("refresh-cw").onClick(async () => {
+        await this.actions.onSyncInboxNow();
+        new import_obsidian9.Notice("\u5168\u5E93\u6279\u6CE8\u4E0E\u5F85\u529E\u7D22\u5F15\u5DF2\u5237\u65B0\u3002");
+      });
+    });
+    menu.addSeparator();
+    menu.addItem((item) => {
+      item.setTitle("\u6A21\u578B\u9884\u8BBE\u4E0E\u63D2\u4EF6\u8BBE\u7F6E\u2026").setIcon("settings").onClick(() => this.actions.onOpenSettings());
+    });
+    menu.showAtMouseEvent(ev);
   }
   renderThreadList() {
     const idx = this.actions.getIndexManager();
@@ -4035,26 +5700,24 @@ var CollabAnnotationsSidebarView = class extends import_obsidian7.ItemView {
     const allThreads = idx.getAllThreads();
     const openTotal = allThreads.filter((t) => t.status === "open").length;
     if (this.headerCountCurrent) {
-      this.headerCountCurrent.textContent = String(curThreads.length);
+      this.headerCountCurrent.textContent = curThreads.length > 0 ? String(curThreads.length) : "";
     }
     if (this.headerCountInbox) {
-      this.headerCountInbox.textContent = String(openTotal);
+      this.headerCountInbox.textContent = openTotal > 0 ? String(openTotal) : "";
     }
     if (!this.listContainer) return;
     const container = this.listContainer;
     container.empty();
-    if (this.activeTab === "current") {
-      const docBanner = container.createDiv({ cls: "ca-current-doc-banner" });
-      const docIcon = docBanner.createSpan({ cls: "ca-doc-icon" });
-      (0, import_obsidian7.setIcon)(docIcon, this.activeDocIsPdf ? "file-text" : "book-open");
-      const docText = docBanner.createSpan({ cls: "ca-doc-name" });
-      if (this.activeDocPath) {
-        const shortName = this.activeDocPath.split("/").pop()?.replace(/\.md$/i, "") ?? this.activeDocPath;
-        docText.setText(shortName);
-        docBanner.title = this.activeDocPath;
-      } else {
-        docText.setText("\u672A\u6253\u5F00\u7B14\u8BB0\u6216 PDF");
-      }
+    if (this.activeTab === "current" && this.activeDocPath) {
+      const docStrip = container.createDiv({ cls: "ca-doc-strip" });
+      const shortName = this.activeDocPath.split("/").pop()?.replace(/\.md$/i, "") ?? this.activeDocPath;
+      docStrip.createSpan({ cls: "ca-doc-strip-name", text: shortName, attr: { title: this.activeDocPath } });
+      const settings = this.actions.getSettings();
+      const activeProf = resolveActiveProfile(settings);
+      docStrip.createSpan({
+        cls: "ca-doc-strip-mode",
+        text: settings.autoInstantReply ? activeProf ? `\u5373\u65F6 \xB7 ${activeProf.name.slice(0, 12)}` : "\u5373\u65F6\uFF08\u5F85\u914D\u7F6E\u6A21\u578B\uFF09" : "\u9759\u9ED8\u6279\u6CE8"
+      });
     }
     const sourceList = this.activeTab === "current" ? curThreads : allThreads;
     const filtered = sourceList.filter((t) => {
@@ -4079,193 +5742,258 @@ var CollabAnnotationsSidebarView = class extends import_obsidian7.ItemView {
       return true;
     });
     if (filtered.length === 0) {
-      const empty = container.createDiv({ cls: "ca-empty-state" });
-      const emptyIcon = empty.createDiv({ cls: "ca-empty-icon" });
-      (0, import_obsidian7.setIcon)(emptyIcon, "message-square-dashed");
+      const empty = container.createDiv({ cls: "ca-empty" });
+      const emptyIc = empty.createDiv({ cls: "ca-empty-icon" });
+      (0, import_obsidian9.setIcon)(emptyIc, "message-square-text");
       empty.createDiv({
         cls: "ca-empty-title",
         text: this.activeTab === "current" ? "\u5F53\u524D\u6587\u6863\u6682\u65E0\u6279\u6CE8" : "\u6682\u65E0\u7B26\u5408\u6761\u4EF6\u7684\u6279\u6CE8"
       });
       if (this.activeTab === "current") {
-        const hints = empty.createDiv({ cls: "ca-empty-hints" });
-        hints.createDiv({ text: "\u2022 \u7B14\u8BB0\uFF1A\u9605\u8BFB/\u7F16\u8F91\u89C6\u56FE\u5212\u8BCD\u70B9\u300C\u6279\u6CE8\u300D\u6216\u53F3\u952E" });
-        hints.createDiv({ text: "\u2022 PDF\uFF1A\u5212\u8BCD\u6216 Alt+\u62D6\u62FD\u6846\u9009\u516C\u5F0F\u56FE\u8868" });
-        hints.createDiv({ text: "\u2022 \u6587\u732E\u4F34\u8BFB\uFF1A\u5728\u53CC\u8BED\u8BD1\u6587/\u6458\u8981\u4E2D\u76F4\u63A5\u5212\u8BCD\u6279\u6CE8" });
+        const sub = empty.createDiv({ cls: "ca-empty-sub" });
+        sub.createDiv({ text: "\u5728\u6B63\u6587\u3001PDF \u6216\u53CC\u8BED\u8BD1\u6587\u4E2D\u5212\u8BCD\uFF0C\u5373\u53EF\u5C31\u5730\u5C55\u5F00\u6D41\u5F0F\u6279\u6CE8\u5BF9\u8BDD\u3002" });
+        sub.createDiv({ text: "\u5728 PDF \u9875\u9762\u6309\u4F4F Alt \u62D6\u62FD\uFF0C\u53EF\u6846\u9009\u516C\u5F0F\u4E0E\u56FE\u8868\u3002" });
       }
       return;
     }
     for (const thread of filtered) {
-      this.renderThreadCard(container, thread);
+      this.renderThreadItem(container, thread);
     }
   }
-  renderThreadCard(container, thread) {
-    const card = container.createDiv({
-      cls: `ca-thread-card ca-card-status-${thread.status} ca-card-cat-${thread.category} ${this.focusedThreadId === thread.id ? "is-focused" : ""}`,
+  renderThreadItem(container, thread) {
+    const item = container.createDiv({
+      cls: `ca-thread-item ca-state-${thread.status} ${this.focusedThreadId === thread.id ? "is-focused" : ""}`,
       attr: { "data-thread-id": thread.id }
     });
-    const head = card.createDiv({ cls: "ca-card-head" });
-    head.createSpan({
-      cls: `ca-status-pill ca-pill-${thread.status}`,
-      text: statusToLabel(thread.status)
+    const head = item.createDiv({ cls: "ca-item-head" });
+    const headLeft = head.createDiv({ cls: "ca-item-head-left" });
+    const catBtn = headLeft.createEl("button", {
+      cls: "ca-cat-trigger",
+      attr: { type: "button", title: "\u70B9\u51FB\u5207\u6362\u6279\u6CE8\u5206\u7C7B" }
     });
-    const catSelect = head.createEl("select", {
-      cls: `ca-cat-select ca-cat-pill-${thread.category}`,
-      attr: { title: "\u70B9\u51FB\u5207\u6362\u6279\u6CE8\u5206\u7C7B" }
+    catBtn.createSpan({ cls: `ca-dot ca-dot-cat-${thread.category}` });
+    catBtn.createSpan({ text: categoryToLabel(thread.category) });
+    catBtn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const menu = new import_obsidian9.Menu();
+      for (const c of ALL_CATEGORIES) {
+        menu.addItem((mi) => {
+          mi.setTitle(categoryToLabel(c)).setChecked(c === thread.category).onClick(() => void this.actions.onChangeCategory(thread, c));
+        });
+      }
+      menu.showAtMouseEvent(ev);
     });
-    for (const c of ALL_CATEGORIES) {
-      const opt = catSelect.createEl("option", { value: c, text: categoryToLabel(c) });
-      if (c === thread.category) opt.selected = true;
-    }
-    catSelect.addEventListener("change", () => {
-      void this.actions.onChangeCategory(thread, catSelect.value);
+    headLeft.createSpan({ cls: "ca-sep-dot", text: "\xB7" });
+    const statusBtn = headLeft.createEl("button", {
+      cls: `ca-status-trigger is-${thread.status}`,
+      text: statusToLabel(thread.status),
+      attr: {
+        type: "button",
+        title: thread.status === "resolved" ? "\u70B9\u51FB\u91CD\u65B0\u6253\u5F00" : "\u70B9\u51FB\u6807\u8BB0\u5DF2\u89E3\u51B3"
+      }
     });
-    const locText = thread.targetKind === "pdf" && thread.pdfAnchor ? `PDF p.${thread.pdfAnchor.page}` : `L${thread.startLine + 1}`;
-    head.createSpan({ cls: "ca-loc-tag", text: locText, attr: { title: `\u7F16\u53F7\uFF1A${thread.id}` } });
-    const jumpBtn = head.createEl("button", {
-      cls: "ca-icon-link-btn",
-      attr: { type: "button", title: "\u8DF3\u8F6C\u5230\u539F\u6587\u884C\u6216 PDF \u7CBE\u786E\u4F4D\u7F6E" }
+    statusBtn.addEventListener("click", () => {
+      const next = thread.status === "resolved" ? "open" : "resolved";
+      void this.actions.onChangeStatus(thread, next);
     });
-    const jumpIcon = jumpBtn.createSpan({ cls: "ca-btn-icon" });
-    (0, import_obsidian7.setIcon)(jumpIcon, "crosshair");
-    jumpBtn.createSpan({ text: "\u5B9A\u4F4D" });
-    jumpBtn.addEventListener("click", () => void this.actions.onJumpToThread(thread));
+    const locText = thread.targetKind === "pdf" && thread.pdfAnchor ? `p.${thread.pdfAnchor.page}` : `L${thread.startLine + 1}`;
+    const locBtn = headLeft.createEl("button", {
+      cls: "ca-loc-btn",
+      text: locText,
+      attr: { type: "button", title: `\u5B9A\u4F4D\u81F3\u539F\u6587\uFF08${thread.id}\uFF09` }
+    });
+    locBtn.addEventListener("click", () => void this.actions.onJumpToThread(thread));
+    const headRight = head.createDiv({ cls: "ca-item-head-actions" });
+    const popBtn = headRight.createEl("button", {
+      cls: "ca-icon-ghost ca-icon-xs",
+      attr: { type: "button", title: "\u5728\u6D6E\u7A97\u4E2D\u5C55\u5F00\u5BF9\u8BDD" }
+    });
+    (0, import_obsidian9.setIcon)(popBtn, "maximize-2");
+    popBtn.addEventListener("click", () => this.actions.onOpenThreadPopover(thread));
+    const moreThreadBtn = headRight.createEl("button", {
+      cls: "ca-icon-ghost ca-icon-xs",
+      attr: { type: "button", title: "\u66F4\u591A\u7EBF\u7A0B\u64CD\u4F5C" }
+    });
+    (0, import_obsidian9.setIcon)(moreThreadBtn, "more-horizontal");
+    moreThreadBtn.addEventListener("click", (ev) => this.openThreadMoreMenu(ev, thread));
     if (this.activeTab === "inbox") {
       const sourceName = thread.targetKind === "pdf" && thread.pdfAnchor ? thread.pdfAnchor.pdfPath : thread.filePath;
       const shortFile = sourceName.split("/").pop()?.replace(/\.md$/i, "") ?? sourceName;
-      const pathRow = card.createDiv({ cls: "ca-card-filepath", text: shortFile });
-      pathRow.title = sourceName;
-      pathRow.addEventListener("click", () => void this.actions.onJumpToThread(thread));
-    }
-    if (thread.sourceTag) {
-      card.createDiv({ cls: "ca-source-tag", text: `\u6765\u6E90\uFF1A${thread.sourceTag}` });
+      const fileRow = item.createDiv({
+        cls: "ca-item-file",
+        text: thread.sourceTag ? `${shortFile} \xB7 ${thread.sourceTag}` : shortFile,
+        attr: { title: sourceName }
+      });
+      fileRow.addEventListener("click", () => void this.actions.onJumpToThread(thread));
+    } else if (thread.sourceTag) {
+      item.createDiv({ cls: "ca-item-file", text: thread.sourceTag });
     }
     if (thread.quote) {
-      const quoteEl = card.createDiv({ cls: "ca-card-quote" });
+      const quoteEl = item.createDiv({ cls: "ca-item-quote" });
       quoteEl.setText(thread.quote);
       quoteEl.title = "\u70B9\u51FB\u5B9A\u4F4D\u539F\u6587";
       quoteEl.addEventListener("click", () => void this.actions.onJumpToThread(thread));
     }
     if (thread.imagePath) {
-      const imgWrap = card.createDiv({ cls: "ca-card-image" });
-      void import_obsidian7.MarkdownRenderer.render(this.app, `![[${thread.imagePath}]]`, imgWrap, thread.filePath, this);
+      const imgWrap = item.createDiv({ cls: "ca-item-image" });
+      void import_obsidian9.MarkdownRenderer.render(this.app, `![[${thread.imagePath}]]`, imgWrap, thread.filePath, this);
     }
-    const repliesBox = card.createDiv({ cls: "ca-replies" });
+    const repliesBox = item.createDiv({ cls: "ca-replies-flow" });
     thread.replies.forEach((reply, idx) => {
-      const isAgent = /agent|claude|codex|antigravity|gpt|gemini|deepseek/i.test(reply.author);
+      const isAgent = /agent|claude|codex|antigravity|gpt|gemini|deepseek|qwen|ollama/i.test(
+        reply.author
+      );
       const replyKey = `${thread.id}::${idx}`;
       const isEditing = this.editingReplyKey === replyKey;
-      const item = repliesBox.createDiv({ cls: `ca-reply-item ${isAgent ? "is-agent-msg" : ""}` });
-      const meta = item.createDiv({ cls: "ca-reply-meta" });
-      meta.createSpan({
-        cls: `ca-reply-author ${isAgent ? "is-agent" : ""}`,
-        text: reply.author
+      const msgRow = repliesBox.createDiv({
+        cls: `ca-msg-row ${isAgent ? "is-agent" : "is-user"}`
       });
-      const metaRight = meta.createDiv({ cls: "ca-reply-meta-right" });
+      const meta = msgRow.createDiv({ cls: "ca-msg-meta" });
+      meta.createSpan({ cls: "ca-msg-author", text: reply.author });
       if (reply.timestamp) {
-        const compactTime = reply.timestamp.slice(5);
-        metaRight.createSpan({ cls: "ca-reply-time", text: compactTime, attr: { title: reply.timestamp } });
+        meta.createSpan({
+          cls: "ca-msg-time",
+          text: reply.timestamp.slice(5),
+          attr: { title: reply.timestamp }
+        });
       }
-      const miniActs = metaRight.createDiv({ cls: "ca-reply-mini-actions" });
+      const miniActs = meta.createDiv({ cls: "ca-msg-hover-actions" });
       if (thread.targetKind === "markdown") {
         const adoptBtn = miniActs.createEl("button", {
-          cls: "ca-mini-btn ca-mini-adopt",
+          cls: "ca-mini-text-btn",
           text: "\u91C7\u7EB3",
-          attr: { type: "button", title: "\u5C06\u672C\u6761\u5EFA\u8BAE\u5199\u56DE\u6B63\u6587\uFF08\u66FF\u6362\u9009\u6587\u6216\u63D2\u5165\u6BB5\u843D\u4E0B\u65B9\uFF09" }
+          attr: { type: "button", title: "\u5C06\u672C\u6761\u5EFA\u8BAE\u5199\u56DE\u6B63\u6587" }
         });
         adoptBtn.addEventListener("click", () => this.actions.onAdoptReply(thread, reply.body));
       }
       const editBtn = miniActs.createEl("button", {
-        cls: "ca-mini-btn",
-        attr: { type: "button", title: "\u7F16\u8F91\u672C\u6761\u56DE\u590D" }
+        cls: "ca-mini-icon-btn",
+        attr: { type: "button", title: "\u7F16\u8F91" }
       });
-      (0, import_obsidian7.setIcon)(editBtn, "pencil");
+      (0, import_obsidian9.setIcon)(editBtn, "pencil");
       editBtn.addEventListener("click", () => {
         this.editingReplyKey = isEditing ? null : replyKey;
         this.renderThreadList();
       });
-      const delReplyBtn = miniActs.createEl("button", {
-        cls: "ca-mini-btn ca-mini-danger",
-        attr: { type: "button", title: "\u5220\u9664\u672C\u6761\u56DE\u590D" }
+      const delBtn = miniActs.createEl("button", {
+        cls: "ca-mini-icon-btn is-danger",
+        attr: { type: "button", title: "\u5220\u9664" }
       });
-      (0, import_obsidian7.setIcon)(delReplyBtn, "x");
-      delReplyBtn.addEventListener("click", () => this.actions.onDeleteReply(thread, idx));
+      (0, import_obsidian9.setIcon)(delBtn, "x");
+      delBtn.addEventListener("click", () => this.actions.onDeleteReply(thread, idx));
+      const trace = this.actions.getReplyTrace(thread.id, idx);
+      if (trace && (trace.reasoning || trace.toolSteps.length > 0)) {
+        const expanded = this.expandedTraceKeys.has(replyKey);
+        this.renderSavedTrace(msgRow, trace, expanded, () => {
+          if (this.expandedTraceKeys.has(replyKey)) this.expandedTraceKeys.delete(replyKey);
+          else this.expandedTraceKeys.add(replyKey);
+          this.renderThreadList();
+        });
+      }
       if (isEditing) {
-        const editBox = item.createDiv({ cls: "ca-reply-edit-box" });
+        const editBox = msgRow.createDiv({ cls: "ca-edit-box" });
         const ta = editBox.createEl("textarea", {
-          cls: "ca-reply-input",
+          cls: "ca-composer-input",
           attr: { rows: "3" }
         });
         ta.value = reply.body;
-        const editBtns = editBox.createDiv({ cls: "ca-reply-edit-actions" });
-        const saveEditBtn = editBtns.createEl("button", {
-          cls: "ca-btn ca-btn-primary",
+        const editRow = editBox.createDiv({ cls: "ca-edit-actions" });
+        const saveBtn = editRow.createEl("button", {
+          cls: "ca-ghost-btn is-accent",
           text: "\u4FDD\u5B58",
           attr: { type: "button" }
         });
-        const cancelEditBtn = editBtns.createEl("button", {
-          cls: "ca-btn",
+        const cancelBtn = editRow.createEl("button", {
+          cls: "ca-ghost-btn",
           text: "\u53D6\u6D88",
           attr: { type: "button" }
         });
-        const commitEdit = async () => {
+        const commit = async () => {
           const val = ta.value.trim();
           if (!val) return;
-          saveEditBtn.disabled = true;
           this.editingReplyKey = null;
           await this.actions.onEditReply(thread, idx, val);
         };
-        saveEditBtn.addEventListener("click", () => void commitEdit());
-        cancelEditBtn.addEventListener("click", () => {
+        saveBtn.addEventListener("click", () => void commit());
+        cancelBtn.addEventListener("click", () => {
           this.editingReplyKey = null;
           this.renderThreadList();
         });
         ta.addEventListener("keydown", (ev) => {
           if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") {
             ev.preventDefault();
-            void commitEdit();
+            void commit();
           } else if (ev.key === "Escape") {
             this.editingReplyKey = null;
             this.renderThreadList();
           }
         });
-        window.setTimeout(() => ta.focus(), 20);
+        window.setTimeout(() => ta.focus(), 16);
       } else {
-        const bodyEl = item.createDiv({ cls: "ca-reply-body" });
-        void import_obsidian7.MarkdownRenderer.render(this.app, reply.body, bodyEl, thread.filePath, this);
+        const bodyEl = msgRow.createDiv({ cls: "ca-msg-body" });
+        void import_obsidian9.MarkdownRenderer.render(this.app, reply.body, bodyEl, thread.filePath, this);
       }
     });
-    const composer = card.createDiv({ cls: "ca-composer" });
-    const textarea = composer.createEl("textarea", {
-      cls: "ca-reply-input",
-      attr: {
-        rows: "2",
-        placeholder: `\u56DE\u590D\uFF08Ctrl+Enter \u53D1\u9001\uFF09\u2026`
-      }
+    const liveSlot = item.createDiv({
+      cls: "ca-card-live-slot",
+      attr: { "data-live-thread-id": thread.id }
     });
+    this.renderLiveSlotContent(liveSlot, thread);
     const settings = this.actions.getSettings();
     const profiles = settings.apiProfiles ?? [];
-    let selectedProfileId = this.selectedProfileByThread.get(thread.id) ?? settings.activeProfileId ?? profiles[0]?.id;
-    if (profiles.length > 1) {
-      const profileRow = composer.createDiv({ cls: "ca-profile-row" });
-      const sel = profileRow.createEl("select", {
-        cls: "ca-profile-select",
-        attr: { title: "\u9009\u62E9\u672C\u6B21\u8C03\u7528\u7684\u5185\u7F6E\u6A21\u578B\u9884\u8BBE" }
-      });
-      for (const p of profiles) {
-        const opt = sel.createEl("option", { value: p.id, text: `\u6A21\u578B\uFF1A${p.name}` });
-        if (p.id === selectedProfileId) opt.selected = true;
+    const selectedProfileId = this.selectedProfileByThread.get(thread.id) ?? resolveActiveProfile(settings)?.id;
+    const composer = item.createDiv({ cls: "ca-composer-pill" });
+    const textarea = composer.createEl("textarea", {
+      cls: "ca-composer-input",
+      attr: {
+        rows: "1",
+        placeholder: settings.autoInstantReply ? "\u8FFD\u95EE\u6216\u56DE\u590D\u2026\uFF08Enter \u53D1\u9001\uFF09" : "\u56DE\u590D\u2026\uFF08Enter \u53D1\u9001\uFF0C@AI \u5524\u8D77\u56DE\u590D\uFF09"
       }
-      sel.addEventListener("change", () => {
-        selectedProfileId = sel.value;
-        this.selectedProfileByThread.set(thread.id, sel.value);
-      });
-    }
-    const btnRow = composer.createDiv({ cls: "ca-card-actions" });
-    const sendBtn = btnRow.createEl("button", {
-      cls: "ca-btn ca-btn-primary",
-      text: "\u56DE\u590D",
-      attr: { type: "button", title: `\u4EE5\u300C${settings.authorName || "\u6211"}\u300D\u8EAB\u4EFD\u5199\u5165\u56DE\u590D` }
     });
+    textarea.addEventListener("input", () => {
+      textarea.style.height = "auto";
+      textarea.style.height = `${Math.min(108, Math.max(28, textarea.scrollHeight))}px`;
+    });
+    const composerBar = composer.createDiv({ cls: "ca-composer-bar" });
+    const barLeft = composerBar.createDiv({ cls: "ca-composer-bar-left" });
+    const activeProf = resolveActiveProfile(settings, selectedProfileId);
+    const modelBtn = barLeft.createEl("button", {
+      cls: "ca-composer-model-btn",
+      attr: { type: "button", title: "\u9009\u62E9\u6A21\u578B\u9884\u8BBE" }
+    });
+    modelBtn.createSpan({
+      text: activeProf ? activeProf.name.length > 12 ? `${activeProf.name.slice(0, 12)}\u2026` : activeProf.name : "\u914D\u7F6E\u6A21\u578B"
+    });
+    const chev = modelBtn.createSpan({ cls: "ca-pop-chev" });
+    (0, import_obsidian9.setIcon)(chev, "chevron-down");
+    modelBtn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this.openProfilePickerMenu(ev, thread);
+    });
+    const barRight = composerBar.createDiv({ cls: "ca-composer-bar-right" });
+    const askAiBtn = barRight.createEl("button", {
+      cls: "ca-icon-ghost ca-icon-xs",
+      attr: {
+        type: "button",
+        title: profiles.length > 0 ? "\u7ACB\u5373\u8BA9 AI \u56DE\u590D\u6B64\u7EBF\u7A0B" : "\u914D\u7F6E\u6A21\u578B\u9884\u8BBE"
+      }
+    });
+    (0, import_obsidian9.setIcon)(askAiBtn, "sparkles");
+    askAiBtn.addEventListener("click", () => {
+      if (profiles.length === 0) {
+        this.actions.onOpenSettings();
+        return;
+      }
+      const chosen = this.selectedProfileByThread.get(thread.id) ?? activeProf?.id;
+      void this.actions.onTriggerAgentReply(thread, { profileId: chosen });
+    });
+    const sendBtn = barRight.createEl("button", {
+      cls: "ca-send-mini-btn",
+      attr: { type: "button", title: "\u53D1\u9001\uFF08Enter\uFF09" }
+    });
+    (0, import_obsidian9.setIcon)(sendBtn, "arrow-up");
     const submitReply = async () => {
       const text = textarea.value.trim();
       if (!text) {
@@ -4274,64 +6002,203 @@ var CollabAnnotationsSidebarView = class extends import_obsidian7.ItemView {
       }
       sendBtn.disabled = true;
       try {
-        const curAuthor = (settings.authorName || "\u6211").trim();
-        const nextStatus = thread.status === "replied" && curAuthor === thread.creator ? "open" : "replied";
-        await this.actions.onReplyThread(thread, text, nextStatus);
+        const chosen = this.selectedProfileByThread.get(thread.id) ?? activeProf?.id;
         textarea.value = "";
+        textarea.style.height = "28px";
+        await this.actions.onReplyThread(thread, text, {
+          triggerAgent: this.actions.getSettings().autoInstantReply,
+          profileId: chosen
+        });
       } finally {
         sendBtn.disabled = false;
       }
     };
     sendBtn.addEventListener("click", () => void submitReply());
     textarea.addEventListener("keydown", (ev) => {
-      if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") {
+      if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
         ev.preventDefault();
         void submitReply();
       }
     });
-    const isBusy = this.busyAgentThreads.has(thread.id);
-    const agentBtn = btnRow.createEl("button", {
-      cls: "ca-btn ca-btn-agent",
-      text: isBusy ? "\u601D\u8003\u4E2D\u2026" : "Agent",
-      attr: {
-        type: "button",
-        title: profiles.length === 0 ? "\u672A\u914D\u7F6E\u5185\u7F6E\u6A21\u578B\u9884\u8BBE\uFF0C\u70B9\u51FB\u524D\u5F80\u8BBE\u7F6E\u6216\u4F7F\u7528\u9876\u90E8\u300C\u53D1Agent\u300D" : "\u8C03\u7528\u9009\u4E2D\u7684\u5185\u7F6E\u6A21\u578B\u9884\u8BBE\u751F\u6210\u5E76\u539F\u4F4D\u5199\u5165\u56DE\u590D"
+  }
+  renderSavedTrace(parent, trace, expanded, onToggle) {
+    const parts = [];
+    if (trace.toolSteps.length > 0) parts.push(`\u68C0\u7D22 ${trace.toolSteps.length} \u6B21`);
+    if (trace.durationSec > 0) parts.push(`\u601D\u8003 ${trace.durationSec.toFixed(1)}s`);
+    const label = parts.join(" \xB7 ") || "\u601D\u8003\u8FC7\u7A0B";
+    const wrap = parent.createDiv({ cls: "ca-trace-wrap" });
+    const btn = wrap.createEl("button", { cls: "ca-trace-toggle", attr: { type: "button" } });
+    const ic = btn.createSpan({ cls: "ca-trace-chev" });
+    (0, import_obsidian9.setIcon)(ic, expanded ? "chevron-down" : "chevron-right");
+    btn.createSpan({ text: label });
+    btn.addEventListener("click", onToggle);
+    if (expanded) {
+      const detail = wrap.createDiv({ cls: "ca-trace-detail" });
+      for (const step of trace.toolSteps) {
+        const row = detail.createDiv({ cls: "ca-tool-step-row is-done" });
+        const sIc = row.createSpan({ cls: "ca-tool-step-icon" });
+        (0, import_obsidian9.setIcon)(sIc, getToolStepIcon(step.tool));
+        row.createSpan({ cls: "ca-tool-step-text", text: formatToolStepLabel(step) });
+        if (step.summary) row.createSpan({ cls: "ca-tool-step-meta", text: step.summary });
       }
-    });
-    agentBtn.disabled = isBusy;
-    agentBtn.addEventListener("click", () => {
-      if (profiles.length === 0) {
-        new import_obsidian7.Notice("\u5C1A\u672A\u914D\u7F6E\u5185\u7F6E\u6A21\u578B\u9884\u8BBE\uFF0C\u5DF2\u6253\u5F00\u8BBE\u7F6E\uFF1B\u4E5F\u53EF\u76F4\u63A5\u70B9\u51FB\u9876\u90E8\u300C\u53D1Agent\u300D\u4EA4\u7ED9\u5916\u90E8 Agent\u3002");
-        this.actions.onOpenSettings();
-        return;
+      if (trace.reasoning.trim()) {
+        detail.createDiv({ cls: "ca-reasoning-text", text: trace.reasoning.trim() });
       }
-      void this.actions.onTriggerAgentReply(thread, selectedProfileId);
-    });
-    const toggleResolveBtn = btnRow.createEl("button", {
-      cls: "ca-btn",
-      text: thread.status === "resolved" ? "\u91CD\u5F00" : "\u89E3\u51B3",
-      attr: {
-        type: "button",
-        title: thread.status === "resolved" ? "\u91CD\u65B0\u6253\u5F00\u5E76\u653E\u56DE\u5F85\u529E\u5217\u8868" : "\u6807\u8BB0\u4E3A\u5DF2\u89E3\u51B3\uFF08\u539F\u4F4D\u4FDD\u7559\u6298\u53E0 Callout\uFF09"
+    }
+  }
+  updateLiveStreamSlot(threadId) {
+    const now = Date.now();
+    const last = this.lastStreamRenderByThread.get(threadId) ?? 0;
+    const live = this.actions.getLiveStream(threadId);
+    if (live && (live.status === "thinking" || live.status === "streaming") && now - last < 70) {
+      return;
+    }
+    this.lastStreamRenderByThread.set(threadId, now);
+    const slot = this.contentEl.querySelector(
+      `.ca-card-live-slot[data-live-thread-id="${threadId}"]`
+    );
+    if (!slot) return;
+    const thread = this.actions.getIndexManager().findThreadById(threadId);
+    if (!thread) return;
+    this.renderLiveSlotContent(slot, thread);
+  }
+  renderLiveSlotContent(slot, thread) {
+    const live = this.actions.getLiveStream(thread.id);
+    slot.empty();
+    if (!live) return;
+    const box = slot.createDiv({ cls: `ca-msg-row is-agent is-live is-state-${live.status}` });
+    const meta = box.createDiv({ cls: "ca-msg-meta" });
+    const left = meta.createDiv({ cls: "ca-live-meta-left" });
+    if (live.status === "thinking" || live.status === "streaming") {
+      left.createSpan({ cls: "ca-pulse-dot" });
+    }
+    left.createSpan({ cls: "ca-msg-author", text: live.profileName || "Agent" });
+    const sec = live.durationSec ? `${live.durationSec.toFixed(1)}s` : "";
+    const statusTxt = live.status === "thinking" ? `\u601D\u8003\u4E2D ${sec}` : live.status === "streaming" ? `\u751F\u6210\u4E2D ${sec}` : live.status === "error" ? "\u8BF7\u6C42\u5931\u8D25" : live.status === "aborted" ? "\u5DF2\u4E2D\u6B62" : "";
+    if (statusTxt) left.createSpan({ cls: "ca-msg-time", text: statusTxt });
+    if (live.status === "thinking" || live.status === "streaming") {
+      const stopBtn = meta.createEl("button", {
+        cls: "ca-mini-text-btn",
+        text: "\u505C\u6B62",
+        attr: { type: "button" }
+      });
+      stopBtn.addEventListener("click", () => live.abort());
+    }
+    if (live.toolSteps.length > 0) {
+      const list = box.createDiv({ cls: "ca-tool-steps-list" });
+      for (const step of live.toolSteps) {
+        const row = list.createDiv({ cls: `ca-tool-step-row is-${step.status}` });
+        const ic = row.createSpan({ cls: "ca-tool-step-icon" });
+        (0, import_obsidian9.setIcon)(ic, step.status === "running" ? "loader" : getToolStepIcon(step.tool));
+        row.createSpan({ cls: "ca-tool-step-text", text: formatToolStepLabel(step) });
+        if (step.summary) row.createSpan({ cls: "ca-tool-step-meta", text: step.summary });
       }
+    }
+    if (live.reasoning.trim()) {
+      const autoExp = live.status === "thinking" && !live.content.trim();
+      const expanded = this.liveReasoningExpanded.get(thread.id) ?? autoExp;
+      const rWrap = box.createDiv({ cls: "ca-trace-wrap" });
+      const rBtn = rWrap.createEl("button", { cls: "ca-trace-toggle", attr: { type: "button" } });
+      const rIc = rBtn.createSpan({ cls: "ca-trace-chev" });
+      (0, import_obsidian9.setIcon)(rIc, expanded ? "chevron-down" : "chevron-right");
+      rBtn.createSpan({
+        text: live.status === "thinking" ? "\u601D\u8003\u8FC7\u7A0B" : `\u601D\u8003\u8FC7\u7A0B\uFF08${live.reasoning.length} \u5B57\uFF09`
+      });
+      rBtn.addEventListener("click", () => {
+        this.liveReasoningExpanded.set(thread.id, !expanded);
+        this.renderLiveSlotContent(slot, thread);
+      });
+      if (expanded) {
+        rWrap.createDiv({ cls: "ca-reasoning-text", text: live.reasoning.trim() });
+      }
+    }
+    if (live.content.trim()) {
+      const bodyEl = box.createDiv({ cls: "ca-msg-body ca-streaming-body" });
+      void import_obsidian9.MarkdownRenderer.render(this.app, live.content, bodyEl, thread.filePath, this);
+    }
+    if (live.status === "error" && live.error) {
+      const errBox = box.createDiv({ cls: "ca-stream-error" });
+      errBox.createDiv({ cls: "ca-stream-error-msg", text: live.error });
+      const errActs = errBox.createDiv({ cls: "ca-stream-error-actions" });
+      const retryBtn = errActs.createEl("button", {
+        cls: "ca-mini-text-btn",
+        text: "\u91CD\u8BD5",
+        attr: { type: "button" }
+      });
+      retryBtn.addEventListener("click", () => {
+        const chosen = this.selectedProfileByThread.get(thread.id);
+        void this.actions.onTriggerAgentReply(thread, { profileId: chosen });
+      });
+      const cfgBtn = errActs.createEl("button", {
+        cls: "ca-mini-text-btn",
+        text: "\u68C0\u67E5\u8BBE\u7F6E",
+        attr: { type: "button" }
+      });
+      cfgBtn.addEventListener("click", () => this.actions.onOpenSettings());
+    }
+  }
+  openProfilePickerMenu(ev, thread) {
+    const settings = this.actions.getSettings();
+    const profiles = settings.apiProfiles ?? [];
+    if (profiles.length === 0) {
+      this.actions.onOpenSettings();
+      return;
+    }
+    const currentId = this.selectedProfileByThread.get(thread.id) ?? resolveActiveProfile(settings)?.id;
+    const menu = new import_obsidian9.Menu();
+    for (const p of profiles) {
+      menu.addItem((item) => {
+        item.setTitle(`${p.name} \xB7 ${p.mode === "local-cli" ? "CLI" : "API"}`).setChecked(p.id === currentId).onClick(() => {
+          this.selectedProfileByThread.set(thread.id, p.id);
+          this.renderThreadList();
+        });
+      });
+    }
+    menu.addSeparator();
+    menu.addItem((item) => {
+      item.setTitle("\u7BA1\u7406\u6A21\u578B\u9884\u8BBE\u2026").setIcon("settings").onClick(() => this.actions.onOpenSettings());
     });
-    toggleResolveBtn.addEventListener("click", () => {
-      const next = thread.status === "resolved" ? "open" : "resolved";
-      void this.actions.onChangeStatus(thread, next);
+    menu.showAtMouseEvent(ev);
+  }
+  openThreadMoreMenu(ev, thread) {
+    const menu = new import_obsidian9.Menu();
+    const settings = this.actions.getSettings();
+    const hasCli = settings.apiProfiles.some((p) => p.mode === "local-cli");
+    menu.addItem((item) => {
+      item.setTitle("\u5B9A\u4F4D\u81F3\u539F\u6587\u4F4D\u7F6E").setIcon("crosshair").onClick(() => void this.actions.onJumpToThread(thread));
     });
-    const delBtn = btnRow.createEl("button", {
-      cls: "ca-btn ca-btn-icon-only ca-btn-danger",
-      attr: { type: "button", title: "\u5F7B\u5E95\u5220\u9664\u6B64\u6279\u6CE8\u7EBF\u7A0B" }
+    menu.addItem((item) => {
+      item.setTitle("\u5728\u6D6E\u7A97\u4E2D\u7EE7\u7EED\u5BF9\u8BDD").setIcon("maximize-2").onClick(() => this.actions.onOpenThreadPopover(thread));
     });
-    (0, import_obsidian7.setIcon)(delBtn, "trash-2");
-    delBtn.addEventListener("click", () => {
-      this.actions.onDeleteThread(thread);
+    menu.addSeparator();
+    menu.addItem((item) => {
+      item.setTitle("\u8C03\u7528\u5185\u7F6E AI \u56DE\u590D").setIcon("sparkles").onClick(() => {
+        const chosen = this.selectedProfileByThread.get(thread.id);
+        void this.actions.onTriggerAgentReply(thread, { profileId: chosen });
+      });
     });
+    if (hasCli) {
+      menu.addItem((item) => {
+        item.setTitle("\u5347\u7EA7\u81F3\u672C\u5730 CLI \u6DF1\u5EA6\u5206\u6790").setIcon("terminal").onClick(() => void this.actions.onEscalateToCli(thread));
+      });
+    }
+    menu.addSeparator();
+    menu.addItem((item) => {
+      item.setTitle(thread.status === "resolved" ? "\u91CD\u65B0\u6253\u5F00\u7EBF\u7A0B" : "\u6807\u8BB0\u4E3A\u5DF2\u89E3\u51B3").setIcon(thread.status === "resolved" ? "rotate-ccw" : "check").onClick(() => {
+        const next = thread.status === "resolved" ? "open" : "resolved";
+        void this.actions.onChangeStatus(thread, next);
+      });
+    });
+    menu.addItem((item) => {
+      item.setTitle("\u5220\u9664\u6B64\u6279\u6CE8\u7EBF\u7A0B").setIcon("trash-2").onClick(() => this.actions.onDeleteThread(thread));
+    });
+    menu.showAtMouseEvent(ev);
   }
 };
 
 // src/main.ts
-var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
+var MAX_SAVED_TRACES = 200;
+var CollabAnnotationsPlugin = class extends import_obsidian10.Plugin {
   settings = { ...DEFAULT_SETTINGS };
   indexManager;
   api;
@@ -4339,11 +6206,16 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
   pdfController;
   attachedDocs = /* @__PURE__ */ new Set();
   statusBarItem = null;
+  // Real-time streaming session & in-memory reasoning/tool trace cache (never pollutes .md files)
+  liveStreams = /* @__PURE__ */ new Map();
+  replyTraces = /* @__PURE__ */ new Map();
+  streamListeners = /* @__PURE__ */ new Set();
+  activePopover = null;
   async onload() {
     await this.loadSettings();
     this.indexManager = new AnnotationIndexManager(this.app, () => this.settings);
     this.api = {
-      version: "2.0.0",
+      version: "2.1.0",
       getApiProfiles: () => this.settings.apiProfiles.map((p) => ({ ...p })),
       getActiveApiProfile: () => {
         const p = resolveActiveProfile(this.settings);
@@ -4366,16 +6238,22 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
       (leaf) => new CollabAnnotationsSidebarView(leaf, {
         getSettings: () => this.settings,
         getIndexManager: () => this.indexManager,
+        getLiveStream: (threadId) => this.liveStreams.get(threadId),
+        getReplyTrace: (threadId, replyIndex) => this.replyTraces.get(`${threadId}::${replyIndex}`),
+        onStreamChange: (listener) => this.onStreamChange(listener),
+        onToggleInstantMode: (next) => this.setAutoInstantReply(next),
         isPdfBoxMode: () => this.pdfController.isBoxSelectMode(),
         onTogglePdfBoxMode: () => this.togglePdfBoxMode(),
         onSyncInboxNow: () => this.rebuildAndSyncInbox(),
         onOpenExportModal: (cur) => this.openExportModal(cur),
         onJumpToThread: (thread) => this.jumpToThread(thread),
-        onReplyThread: (thread, text, nextStatus) => this.replyToThread(thread, text, nextStatus),
+        onOpenThreadPopover: (thread) => this.openThreadPopover(thread.id),
+        onReplyThread: (thread, text, opts) => this.handleUserFollowUp(thread, text, opts),
         onEditReply: (thread, replyIdx, newBody) => this.editReply(thread, replyIdx, newBody),
         onDeleteReply: (thread, replyIdx) => this.confirmDeleteReply(thread, replyIdx),
         onAdoptReply: (thread, replyBody) => this.openAdoptReplyModal(thread, replyBody),
-        onTriggerAgentReply: (thread, profileId) => this.triggerBuiltinAgentReply(thread, profileId),
+        onTriggerAgentReply: (thread, opts) => this.triggerBuiltinAgentReply(thread, opts?.profileId, void 0, opts?.allowWebTool),
+        onEscalateToCli: (thread) => this.escalateThreadToCli(thread),
         onChangeStatus: (thread, nextStatus) => this.changeThreadStatus(thread, nextStatus),
         onChangeCategory: (thread, nextCategory) => this.changeThreadCategory(thread, nextCategory),
         onDeleteThread: (thread) => this.confirmDeleteThread(thread),
@@ -4387,6 +6265,7 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
       findThreadById: (id) => this.indexManager.findThreadById(id),
       onTriggerNewAnnotation: (sel) => void this.openNewMarkdownAnnotationFlow(sel),
       onOpenThreadInSidebar: (filePath, threadId) => void this.revealAndFocusThread(filePath, threadId),
+      onOpenThreadInPopover: (threadId, rect, doc) => this.openThreadPopover(threadId, rect, doc),
       onQuickAgentReply: (filePath, threadId) => void this.triggerAgentReplyById(filePath, threadId),
       onQuickToggleResolve: (filePath, threadId) => void this.toggleResolveById(filePath, threadId)
     });
@@ -4413,6 +6292,7 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
         findThreadById: (id) => this.indexManager.findThreadById(id),
         onTriggerNewAnnotation: (sel) => void this.openNewMarkdownAnnotationFlow(sel),
         onOpenThreadInSidebar: (filePath, threadId) => void this.revealAndFocusThread(filePath, threadId),
+        onOpenThreadInPopover: (threadId, rect, doc) => this.openThreadPopover(threadId, rect, doc),
         onQuickAgentReply: (filePath, threadId) => void this.triggerAgentReplyById(filePath, threadId),
         onQuickToggleResolve: (filePath, threadId) => void this.toggleResolveById(filePath, threadId)
       });
@@ -4426,8 +6306,17 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
     this.updateStatusBar(false);
     this.addCommand({
       id: "add-annotation-from-selection",
-      name: "\u4E3A\u5F53\u524D\u9009\u4E2D\u6587\u5B57\u6DFB\u52A0\u539F\u4F4D\u534F\u4F5C\u6279\u6CE8\uFF08Markdown / PDF\uFF09",
+      name: "\u4E3A\u5F53\u524D\u9009\u4E2D\u6587\u5B57\u53D1\u8D77\u5373\u65F6\u6279\u6CE8\u5BF9\u8BDD\uFF08Markdown / PDF\uFF09",
       callback: () => void this.triggerAnnotationFromCurrentSelection()
+    });
+    this.addCommand({
+      id: "toggle-instant-reply-mode",
+      name: "\u5207\u6362\u5373\u65F6\u4F34\u804A / \u9759\u9ED8\u6279\u6CE8\u6A21\u5F0F",
+      callback: async () => {
+        const next = !this.settings.autoInstantReply;
+        await this.setAutoInstantReply(next);
+        new import_obsidian10.Notice(next ? "\u5DF2\u5F00\u542F\u5373\u65F6\u4F34\u804A\uFF1A\u5212\u8BCD\u6279\u6CE8\u540E\u81EA\u52A8\u6D41\u5F0F\u56DE\u590D\u3002" : "\u5DF2\u5207\u4E3A\u9759\u9ED8\u6279\u6CE8\uFF1A\u4EC5\u624B\u52A8\u89E6\u53D1\u6216\u8F93\u5165 @AI \u65F6\u56DE\u590D\u3002");
+      }
     });
     this.addCommand({
       id: "toggle-pdf-box-select-mode",
@@ -4453,7 +6342,7 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
       name: "\u91CD\u65B0\u626B\u63CF\u5168\u5E93\u6279\u6CE8\u5E76\u540C\u6B65\u5F85\u529E\u7D22\u5F15",
       callback: async () => {
         await this.rebuildAndSyncInbox();
-        new import_obsidian8.Notice("\u5168\u5E93\u6279\u6CE8\u4E0E\u5F85\u529E\u7D22\u5F15\u5DF2\u66F4\u65B0\u3002");
+        new import_obsidian10.Notice("\u5168\u5E93\u6279\u6CE8\u4E0E\u5F85\u529E\u7D22\u5F15\u5DF2\u66F4\u65B0\u3002");
       }
     });
     this.addCommand({
@@ -4463,30 +6352,31 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
         const all = this.indexManager.getAllThreads();
         const openCount = all.filter((t) => t.status === "open").length;
         if (openCount === 0) {
-          new import_obsidian8.Notice("\u5168\u5E93\u5F53\u524D\u6CA1\u6709\u5F85\u56DE\u590D\u7684\u6279\u6CE8\u3002");
+          new import_obsidian10.Notice("\u5168\u5E93\u5F53\u524D\u6CA1\u6709\u5F85\u56DE\u590D\u7684\u6279\u6CE8\u3002");
           return;
         }
         const prompt = buildExternalAgentPrompt(this.settings, all, "\u5168\u5E93\u5F85\u529E");
         await navigator.clipboard.writeText(prompt);
-        new import_obsidian8.Notice(`\u5DF2\u590D\u5236 ${openCount} \u6761\u5F85\u56DE\u590D\u6279\u6CE8\u7684\u5916\u90E8 Agent \u4EFB\u52A1\u63D0\u793A\u8BCD\u3002`);
+        new import_obsidian10.Notice(`\u5DF2\u590D\u5236 ${openCount} \u6761\u5F85\u56DE\u590D\u6279\u6CE8\u7684\u5916\u90E8 Agent \u4EFB\u52A1\u63D0\u793A\u8BCD\u3002`);
       }
     });
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor, info) => {
         const selected = editor.getSelection().trim();
         const file = info.file;
-        if (!selected || !(file instanceof import_obsidian8.TFile)) return;
+        if (!selected || !(file instanceof import_obsidian10.TFile)) return;
         menu.addItem((item) => {
           item.setTitle("\u6DFB\u52A0\u539F\u4F4D\u534F\u4F5C\u6279\u6CE8").setIcon("message-square-plus").onClick(() => {
             const toPos = editor.getCursor("to");
             const fromPos = editor.getCursor("from");
             const targetLine = toPos.ch === 0 && toPos.line > fromPos.line ? toPos.line - 1 : toPos.line;
+            const anchorRect = this.captureDomSelectionRect();
             void this.openNewMarkdownAnnotationFlow({
               file,
               quote: selected,
               mode: "source",
               knownLine: targetLine,
-              anchorRect: { left: 100, top: 100, right: 160, bottom: 120 }
+              anchorRect: anchorRect ?? { left: 260, top: 180, right: 340, bottom: 204 }
             });
           });
         });
@@ -4494,7 +6384,7 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
     );
     this.registerEvent(
       this.app.vault.on("modify", (file) => {
-        if (file instanceof import_obsidian8.TFile && file.extension.toLowerCase() === "md") {
+        if (file instanceof import_obsidian10.TFile && file.extension.toLowerCase() === "md") {
           void this.indexManager.refreshFile(file).then(() => {
             this.pdfController.scheduleOverlaySync(150);
           });
@@ -4503,7 +6393,7 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
     );
     this.registerEvent(
       this.app.vault.on("create", (file) => {
-        if (file instanceof import_obsidian8.TFile && file.extension.toLowerCase() === "md") {
+        if (file instanceof import_obsidian10.TFile && file.extension.toLowerCase() === "md") {
           void this.indexManager.refreshFile(file);
         }
       })
@@ -4550,6 +6440,14 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
     });
   }
   onunload() {
+    this.activePopover?.close();
+    this.activePopover = null;
+    for (const s of this.liveStreams.values()) {
+      s.abort();
+    }
+    this.liveStreams.clear();
+    this.replyTraces.clear();
+    this.streamListeners.clear();
     this.mdController?.destroy();
     this.pdfController?.destroy();
     this.indexManager?.destroy();
@@ -4582,11 +6480,13 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
       this.settings.apiProfiles.forEach((p) => {
         p.apiKey = "";
       });
+      this.settings.webSearchApiKey = "";
     }
   }
   async saveSettings() {
     const toPersist = {
       ...this.settings,
+      webSearchApiKey: this.settings.rememberApiKey ? this.settings.webSearchApiKey : "",
       apiProfiles: this.settings.apiProfiles.map((p) => ({
         ...p,
         apiKey: this.settings.rememberApiKey ? p.apiKey : ""
@@ -4595,10 +6495,98 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
     await this.saveData(toPersist);
     this.forEachSidebar((v) => v.notifySettingsChanged());
   }
+  async setAutoInstantReply(next) {
+    this.settings.autoInstantReply = next;
+    await this.saveSettings();
+  }
   async rebuildAndSyncInbox() {
     await this.indexManager.rebuildAll();
     await this.indexManager.syncInboxFileNow();
     this.pdfController.syncAllPdfOverlays();
+  }
+  onStreamChange(listener) {
+    this.streamListeners.add(listener);
+    return () => this.streamListeners.delete(listener);
+  }
+  emitStreamChange(threadId) {
+    for (const fn of this.streamListeners) {
+      try {
+        fn(threadId);
+      } catch {
+      }
+    }
+  }
+  recordReplyTrace(threadId, replyIndex, trace) {
+    if (!trace.reasoning && trace.toolSteps.length === 0) return;
+    if (this.replyTraces.size >= MAX_SAVED_TRACES) {
+      const oldest = this.replyTraces.keys().next().value;
+      if (oldest) this.replyTraces.delete(oldest);
+    }
+    this.replyTraces.set(`${threadId}::${replyIndex}`, trace);
+  }
+  createPopoverHost() {
+    return {
+      getSettings: () => this.settings,
+      getThreadById: (id) => this.indexManager.findThreadById(id),
+      getLiveStream: (id) => this.liveStreams.get(id),
+      getReplyTrace: (id, idx) => this.replyTraces.get(`${id}::${idx}`),
+      onStreamChange: (fn) => this.onStreamChange(fn),
+      onIndexChange: (fn) => this.indexManager.onChange(fn),
+      onToggleInstantMode: (next) => this.setAutoInstantReply(next),
+      onFollowUp: (thread, text, opts) => this.handleUserFollowUp(thread, text, opts),
+      onTriggerAgent: (thread, opts) => this.triggerBuiltinAgentReply(thread, opts.profileId, void 0, opts.allowWebTool),
+      onChangeCategory: (thread, cat) => this.changeThreadCategory(thread, cat),
+      onChangeStatus: (thread, status) => this.changeThreadStatus(thread, status),
+      onAdoptReply: (thread, body) => this.openAdoptReplyModal(thread, body),
+      onOpenInSidebar: (filePath, threadId) => this.revealAndFocusThread(filePath, threadId),
+      onOpenSettings: () => this.openPluginSettings()
+    };
+  }
+  closeActivePopover() {
+    if (this.activePopover) {
+      const prev = this.activePopover;
+      this.activePopover = null;
+      prev.close();
+    }
+  }
+  openThreadPopover(threadId, anchorRect, doc) {
+    if (this.activePopover?.getActiveThreadId() === threadId) {
+      return;
+    }
+    this.closeActivePopover();
+    this.activePopover = new AnchoredChatPopover(
+      this.app,
+      this.createPopoverHost(),
+      {
+        mode: "thread",
+        doc: doc ?? (typeof activeDocument !== "undefined" ? activeDocument : document),
+        threadId,
+        anchorRect
+      },
+      () => {
+        this.activePopover = null;
+      }
+    );
+  }
+  resolveAgentIntent(text, defaultTrigger, preferredProfileId) {
+    const hasCliMention = /(?:^|[^\w.])(?:@cli|\/cli)(?=$|[^\w])/i.test(text);
+    const hasAiMention = /(?:^|[^\w.])(?:@ai|@agent|\/ai)(?=$|[^\w])/i.test(text);
+    if (hasCliMention) {
+      const cli = this.settings.apiProfiles.find((p) => p.mode === "local-cli");
+      return { shouldRun: true, profileId: cli?.id ?? preferredProfileId, explicit: true };
+    }
+    if (hasAiMention) {
+      return { shouldRun: true, profileId: preferredProfileId, explicit: true };
+    }
+    return { shouldRun: defaultTrigger, profileId: preferredProfileId, explicit: false };
+  }
+  captureDomSelectionRect() {
+    const doc = typeof activeDocument !== "undefined" ? activeDocument : document;
+    const sel = doc.getSelection();
+    if (!sel || sel.rangeCount === 0) return void 0;
+    const r = sel.getRangeAt(0).getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return void 0;
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
   }
   attachDocument(doc) {
     if (this.attachedDocs.has(doc)) return;
@@ -4620,7 +6608,7 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
   }
   togglePdfBoxMode() {
     const next = this.pdfController.toggleBoxSelectMode();
-    new import_obsidian8.Notice(
+    new import_obsidian10.Notice(
       next ? "\u5DF2\u5F00\u542F PDF \u77E9\u5F62\u6846\u9009\u6A21\u5F0F\uFF1A\u5728 PDF \u9875\u9762\u5DE6\u952E\u62D6\u62FD\u5373\u53EF\u6846\u9009\u516C\u5F0F\u6216\u56FE\u8868\uFF08\u6309 Esc \u9000\u51FA\uFF09\u3002" : "\u5DF2\u5173\u95ED PDF \u77E9\u5F62\u6846\u9009\u6A21\u5F0F\u3002"
     );
   }
@@ -4636,35 +6624,59 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
       this.openNewPdfAnnotationFlow(pdfSel);
       return;
     }
-    new import_obsidian8.Notice("\u8BF7\u5148\u5728 Markdown \u7B14\u8BB0\uFF08\u9605\u8BFB\u6216\u7F16\u8F91\u89C6\u56FE\uFF09\u6216 PDF \u4E2D\u9009\u4E2D\u6587\u5B57\uFF0C\u6216\u6309 Alt+\u62D6\u62FD\u6846\u9009 PDF \u533A\u57DF\u3002");
+    new import_obsidian10.Notice("\u8BF7\u5148\u5728 Markdown \u7B14\u8BB0\uFF08\u9605\u8BFB\u6216\u7F16\u8F91\u89C6\u56FE\uFF09\u6216 PDF \u4E2D\u9009\u4E2D\u6587\u5B57\uFF0C\u6216\u6309 Alt+\u62D6\u62FD\u6846\u9009 PDF \u533A\u57DF\u3002");
   }
   /**
    * Cross-plugin entry point invoked by scholar-library (or other panels) when annotating
-   * translated text, abstracts, or AI summaries.
+   * translated text, abstracts, or AI summaries. Opens the anchored instant chat popover!
    */
   async openExternalAnnotationFlow(req) {
-    const modal = new NewAnnotationModal(this.app, {
-      title: "\u65B0\u5EFA\u6587\u732E / \u8BD1\u6587\u6279\u6CE8",
-      sourceLabel: req.sourceLabel,
-      initialQuote: req.quote,
-      defaultCategory: req.defaultCategory,
-      settings: this.settings,
-      onSubmit: async ({ quote, comment, category, triggerAgent, profileId }) => {
-        const threadId = generateThreadId();
-        let targetPath = req.targetFilePath?.trim();
-        if (!targetPath && req.pdfPath) {
-          targetPath = getPdfCompanionPath(req.pdfPath, this.settings);
-        }
-        if (!targetPath) {
-          new import_obsidian8.Notice("\u672A\u6307\u5B9A\u76EE\u6807\u7B14\u8BB0\u8DEF\u5F84\uFF0C\u65E0\u6CD5\u5199\u5165\u6279\u6CE8\u3002");
-          return;
-        }
-        let targetFile = this.app.vault.getAbstractFileByPath(targetPath);
-        if (req.pdfPath) {
-          if (targetFile instanceof import_obsidian8.TFile) {
-            await this.app.vault.process(targetFile, (data) => {
-              return appendPdfAnnotationToCompanion(
-                data,
+    this.closeActivePopover();
+    const activeDoc = typeof activeDocument !== "undefined" ? activeDocument : document;
+    this.activePopover = new AnchoredChatPopover(
+      this.app,
+      this.createPopoverHost(),
+      {
+        mode: "draft",
+        doc: activeDoc,
+        sourceLabel: req.sourceLabel,
+        initialQuote: req.quote,
+        defaultCategory: req.defaultCategory,
+        anchorRect: req.anchorRect,
+        onCreate: async ({ quote, comment, category, triggerAgent, profileId, allowWebTool }) => {
+          const threadId = generateThreadId();
+          let targetPath = req.targetFilePath?.trim();
+          if (!targetPath && req.pdfPath) {
+            targetPath = getPdfCompanionPath(req.pdfPath, this.settings);
+          }
+          if (!targetPath) {
+            new import_obsidian10.Notice("\u672A\u6307\u5B9A\u76EE\u6807\u7B14\u8BB0\u8DEF\u5F84\uFF0C\u65E0\u6CD5\u5199\u5165\u6279\u6CE8\u3002");
+            return null;
+          }
+          let targetFile = this.app.vault.getAbstractFileByPath(targetPath);
+          if (req.pdfPath) {
+            if (targetFile instanceof import_obsidian10.TFile) {
+              await this.app.vault.process(targetFile, (data) => {
+                return appendPdfAnnotationToCompanion(
+                  data,
+                  {
+                    pdfPath: req.pdfPath,
+                    page: req.pdfPage ?? 1,
+                    quote,
+                    comment,
+                    category,
+                    sourceTag: req.sourceTag || "\u6587\u732E\u8BD1\u6587"
+                  },
+                  void 0,
+                  this.settings,
+                  void 0,
+                  threadId
+                ).content;
+              });
+            } else {
+              await this.ensureParentFolder(targetPath);
+              const res = appendPdfAnnotationToCompanion(
+                "",
                 {
                   pdfPath: req.pdfPath,
                   page: req.pdfPage ?? 1,
@@ -4677,129 +6689,160 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
                 this.settings,
                 void 0,
                 threadId
+              );
+              targetFile = await this.app.vault.create(targetPath, res.content);
+            }
+          } else if (targetFile instanceof import_obsidian10.TFile) {
+            await this.app.vault.process(targetFile, (data) => {
+              const lineCount = data.replace(/\r\n/g, "\n").split("\n").length;
+              return insertMarkdownAnnotation(
+                data,
+                {
+                  filePath: targetPath,
+                  targetLine: Math.max(0, lineCount - 1),
+                  quote,
+                  comment,
+                  category,
+                  sourceTag: req.sourceTag || "\u5916\u90E8\u9762\u677F"
+                },
+                this.settings,
+                void 0,
+                threadId
               ).content;
             });
           } else {
-            await this.ensureParentFolder(targetPath);
-            const res = appendPdfAnnotationToCompanion(
-              "",
-              {
-                pdfPath: req.pdfPath,
-                page: req.pdfPage ?? 1,
-                quote,
-                comment,
-                category,
-                sourceTag: req.sourceTag || "\u6587\u732E\u8BD1\u6587"
-              },
-              void 0,
-              this.settings,
-              void 0,
-              threadId
-            );
-            targetFile = await this.app.vault.create(targetPath, res.content);
+            new import_obsidian10.Notice(`\u627E\u4E0D\u5230\u76EE\u6807\u6587\u4EF6\uFF1A${targetPath}`);
+            return null;
           }
-        } else if (targetFile instanceof import_obsidian8.TFile) {
-          await this.app.vault.process(targetFile, (data) => {
-            const lineCount = data.replace(/\r\n/g, "\n").split("\n").length;
-            return insertMarkdownAnnotation(
-              data,
-              {
-                filePath: targetPath,
-                targetLine: Math.max(0, lineCount - 1),
-                quote,
-                comment,
-                category,
-                sourceTag: req.sourceTag || "\u5916\u90E8\u9762\u677F"
-              },
-              this.settings,
-              void 0,
-              threadId
-            ).content;
-          });
-        } else {
-          new import_obsidian8.Notice(`\u627E\u4E0D\u5230\u76EE\u6807\u6587\u4EF6\uFF1A${targetPath}`);
-          return;
+          if (targetFile instanceof import_obsidian10.TFile) {
+            await this.indexManager.refreshFile(targetFile);
+          }
+          this.pdfController.syncAllPdfOverlays();
+          const intent = this.resolveAgentIntent(comment, triggerAgent, profileId);
+          if (intent.shouldRun) {
+            void this.maybeTriggerAgentById(
+              targetPath,
+              threadId,
+              intent.profileId,
+              req.extraContext,
+              allowWebTool,
+              intent.explicit
+            );
+          }
+          return { threadId, filePath: targetPath };
         }
-        if (targetFile instanceof import_obsidian8.TFile) {
-          await this.indexManager.refreshFile(targetFile);
-        }
-        this.pdfController.syncAllPdfOverlays();
-        new import_obsidian8.Notice(`\u5DF2\u5199\u5165\u6279\u6CE8\u81F3 ${targetPath}`);
-        await this.revealAndFocusThread(targetPath, threadId);
-        if (triggerAgent) {
-          void this.triggerAgentReplyById(targetPath, threadId, profileId, req.extraContext);
-        }
+      },
+      () => {
+        this.activePopover = null;
       }
-    });
-    modal.open();
+    );
   }
   async openNewMarkdownAnnotationFlow(sel) {
     try {
       const targetLine = await resolveMarkdownSelectionLine(this.app, sel);
-      const modal = new NewAnnotationModal(this.app, {
-        title: "\u65B0\u5EFA Markdown \u6279\u6CE8",
-        sourceLabel: `${sel.file.basename} \xB7 \u7B2C ${targetLine + 1} \u884C`,
-        initialQuote: sel.quote,
-        defaultCategory: sel.defaultCategory,
-        settings: this.settings,
-        onSubmit: async ({ quote, comment, category, triggerAgent, profileId }) => {
-          let createdId = "";
-          await this.app.vault.process(sel.file, (data) => {
-            const res = insertMarkdownAnnotation(
-              data,
-              {
-                filePath: sel.file.path,
-                targetLine,
-                quote,
-                comment,
-                category
-              },
-              this.settings
-            );
-            createdId = res.threadId;
-            return res.content;
-          });
-          await this.indexManager.refreshFile(sel.file);
-          new import_obsidian8.Notice("\u5DF2\u539F\u4F4D\u5199\u5165\u6298\u53E0\u6279\u6CE8 Callout\u3002");
-          if (createdId) {
-            await this.revealAndFocusThread(sel.file.path, createdId);
-            if (triggerAgent) {
-              void this.triggerAgentReplyById(sel.file.path, createdId, profileId);
+      this.closeActivePopover();
+      const activeDoc = typeof activeDocument !== "undefined" ? activeDocument : document;
+      this.activePopover = new AnchoredChatPopover(
+        this.app,
+        this.createPopoverHost(),
+        {
+          mode: "draft",
+          doc: activeDoc,
+          sourceLabel: `${sel.file.basename} \xB7 L${targetLine + 1}`,
+          initialQuote: sel.quote,
+          defaultCategory: sel.defaultCategory,
+          anchorRect: sel.anchorRect,
+          onCreate: async ({ quote, comment, category, triggerAgent, profileId, allowWebTool }) => {
+            let createdId = "";
+            await this.app.vault.process(sel.file, (data) => {
+              const res = insertMarkdownAnnotation(
+                data,
+                {
+                  filePath: sel.file.path,
+                  targetLine,
+                  quote,
+                  comment,
+                  category
+                },
+                this.settings
+              );
+              createdId = res.threadId;
+              return res.content;
+            });
+            await this.indexManager.refreshFile(sel.file);
+            if (!createdId) return null;
+            const intent = this.resolveAgentIntent(comment, triggerAgent, profileId);
+            if (intent.shouldRun) {
+              void this.maybeTriggerAgentById(
+                sel.file.path,
+                createdId,
+                intent.profileId,
+                void 0,
+                allowWebTool,
+                intent.explicit
+              );
             }
+            return { threadId: createdId, filePath: sel.file.path };
           }
+        },
+        () => {
+          this.activePopover = null;
         }
-      });
-      modal.open();
+      );
     } catch (err) {
       console.error("[collab-annotations] openNewMarkdownAnnotationFlow failed:", err);
-      new import_obsidian8.Notice(`\u6253\u5F00\u6279\u6CE8\u5F39\u7A97\u5931\u8D25\uFF1A${err instanceof Error ? err.message : String(err)}`);
+      new import_obsidian10.Notice(`\u6253\u5F00\u6279\u6CE8\u6D6E\u7A97\u5931\u8D25\uFF1A${err instanceof Error ? err.message : String(err)}`);
     }
   }
   openNewPdfAnnotationFlow(sel) {
-    const isRect = !!sel.rect;
-    const modal = new NewAnnotationModal(this.app, {
-      title: isRect ? "\u65B0\u5EFA PDF \u6846\u9009\u6279\u6CE8" : "\u65B0\u5EFA PDF \u5212\u8BCD\u6279\u6CE8",
-      sourceLabel: `${sel.pdfFile.path} \xB7 \u7B2C ${sel.page} \u9875`,
-      initialQuote: sel.quote,
-      cropPreviewDataUrl: sel.cropPreviewDataUrl,
-      settings: this.settings,
-      onSubmit: async ({ quote, comment, category, triggerAgent, profileId }) => {
-        const threadId = generateThreadId();
-        let savedImagePath;
-        if (sel.cropImageBuffer) {
-          savedImagePath = await this.savePdfCropImage(
-            sel.pdfFile,
-            sel.page,
-            threadId,
-            sel.cropImageBuffer
-          );
-        }
-        const companionPath = getPdfCompanionPath(sel.pdfFile.path, this.settings);
-        let companionFile = this.app.vault.getAbstractFileByPath(companionPath);
-        if (companionFile instanceof import_obsidian8.TFile) {
-          await this.app.vault.process(companionFile, (data) => {
-            return appendPdfAnnotationToCompanion(
-              data,
+    this.closeActivePopover();
+    const activeDoc = typeof activeDocument !== "undefined" ? activeDocument : document;
+    this.activePopover = new AnchoredChatPopover(
+      this.app,
+      this.createPopoverHost(),
+      {
+        mode: "draft",
+        doc: activeDoc,
+        sourceLabel: `${sel.pdfFile.basename} \xB7 p.${sel.page}`,
+        initialQuote: sel.quote,
+        cropPreviewDataUrl: sel.cropPreviewDataUrl,
+        anchorRect: sel.anchorRect,
+        onCreate: async ({ quote, comment, category, triggerAgent, profileId, allowWebTool }) => {
+          const threadId = generateThreadId();
+          let savedImagePath;
+          if (sel.cropImageBuffer) {
+            savedImagePath = await this.savePdfCropImage(
+              sel.pdfFile,
+              sel.page,
+              threadId,
+              sel.cropImageBuffer
+            );
+          }
+          const companionPath = getPdfCompanionPath(sel.pdfFile.path, this.settings);
+          let companionFile = this.app.vault.getAbstractFileByPath(companionPath);
+          if (companionFile instanceof import_obsidian10.TFile) {
+            await this.app.vault.process(companionFile, (data) => {
+              return appendPdfAnnotationToCompanion(
+                data,
+                {
+                  pdfPath: sel.pdfFile.path,
+                  page: sel.page,
+                  quote,
+                  comment,
+                  category,
+                  selection: sel.selection,
+                  rect: sel.rect
+                },
+                savedImagePath,
+                this.settings,
+                void 0,
+                threadId
+              ).content;
+            });
+          } else {
+            await this.ensureParentFolder(companionPath);
+            const res = appendPdfAnnotationToCompanion(
+              "",
               {
                 pdfPath: sel.pdfFile.path,
                 page: sel.page,
@@ -4813,61 +6856,96 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
               this.settings,
               void 0,
               threadId
-            ).content;
-          });
-        } else {
-          await this.ensureParentFolder(companionPath);
-          const res = appendPdfAnnotationToCompanion(
-            "",
-            {
-              pdfPath: sel.pdfFile.path,
-              page: sel.page,
-              quote,
-              comment,
-              category,
-              selection: sel.selection,
-              rect: sel.rect
-            },
-            savedImagePath,
-            this.settings,
-            void 0,
-            threadId
-          );
-          companionFile = await this.app.vault.create(companionPath, res.content);
+            );
+            companionFile = await this.app.vault.create(companionPath, res.content);
+          }
+          if (companionFile instanceof import_obsidian10.TFile) {
+            await this.indexManager.refreshFile(companionFile);
+          }
+          this.pdfController.syncAllPdfOverlays();
+          const intent = this.resolveAgentIntent(comment, triggerAgent, profileId);
+          if (intent.shouldRun) {
+            void this.maybeTriggerAgentById(
+              companionPath,
+              threadId,
+              intent.profileId,
+              sel.pageContext,
+              allowWebTool,
+              intent.explicit
+            );
+          }
+          return { threadId, filePath: companionPath };
         }
-        if (companionFile instanceof import_obsidian8.TFile) {
-          await this.indexManager.refreshFile(companionFile);
-        }
-        this.pdfController.syncAllPdfOverlays();
-        new import_obsidian8.Notice(`\u5DF2\u5C06 PDF \u6279\u6CE8\u5199\u5165\u4F34\u968F\u7B14\u8BB0\uFF1A${companionPath}`);
-        await this.revealAndFocusThread(companionPath, threadId);
-        if (triggerAgent) {
-          void this.triggerAgentReplyById(companionPath, threadId, profileId, sel.pageContext);
-        }
+      },
+      () => {
+        this.activePopover = null;
       }
-    });
-    modal.open();
+    );
+  }
+  async handleUserFollowUp(thread, replyText, opts) {
+    const curAuthor = (this.settings.authorName || "\u6211").trim();
+    const nextStatus = thread.status === "replied" && curAuthor === thread.creator ? "open" : "replied";
+    await this.replyToThread(thread, replyText, nextStatus);
+    const intent = this.resolveAgentIntent(
+      replyText,
+      opts?.triggerAgent ?? this.settings.autoInstantReply,
+      opts?.profileId
+    );
+    if (intent.shouldRun) {
+      await this.maybeTriggerAgentById(
+        thread.filePath,
+        thread.id,
+        intent.profileId,
+        void 0,
+        opts?.allowWebTool,
+        intent.explicit
+      );
+    }
+  }
+  async maybeTriggerAgentById(filePath, threadId, profileId, extraContext, allowWebTool, explicitRequest = false) {
+    if (this.settings.apiProfiles.length === 0) {
+      if (explicitRequest) {
+        new import_obsidian10.Notice("\u5C1A\u672A\u914D\u7F6E\u5185\u7F6E\u6A21\u578B\u9884\u8BBE\uFF0C\u5DF2\u4E3A\u4F60\u6253\u5F00\u8BBE\u7F6E\uFF1B\u4E5F\u53EF\u590D\u5236\u63D0\u793A\u8BCD\u4EA4\u7ED9\u5916\u90E8 Agent\u3002");
+        this.openPluginSettings();
+      }
+      return;
+    }
+    await this.triggerAgentReplyById(filePath, threadId, profileId, extraContext, allowWebTool);
+  }
+  async escalateThreadToCli(thread) {
+    const cli = this.settings.apiProfiles.find((p) => p.mode === "local-cli");
+    if (!cli) {
+      new import_obsidian10.Notice("\u5C1A\u672A\u914D\u7F6E\u672C\u5730 CLI \u9884\u8BBE\uFF08\u5982 claude / codex\uFF09\uFF0C\u8BF7\u5148\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u6DFB\u52A0\u3002");
+      this.openPluginSettings();
+      return;
+    }
+    await this.triggerBuiltinAgentReply(thread, cli.id);
   }
   openAdoptReplyModal(thread, replyBody) {
-    const modal = new AdoptReplyModal(this.app, thread, replyBody, async ({ text, mode, markResolved }) => {
-      const file = this.app.vault.getAbstractFileByPath(thread.filePath);
-      if (!(file instanceof import_obsidian8.TFile)) {
-        new import_obsidian8.Notice(`\u627E\u4E0D\u5230\u6587\u4EF6\uFF1A${thread.filePath}`);
-        return;
+    const modal = new AdoptReplyModal(
+      this.app,
+      thread,
+      replyBody,
+      async ({ text, mode, markResolved }) => {
+        const file = this.app.vault.getAbstractFileByPath(thread.filePath);
+        if (!(file instanceof import_obsidian10.TFile)) {
+          new import_obsidian10.Notice(`\u627E\u4E0D\u5230\u6587\u4EF6\uFF1A${thread.filePath}`);
+          return;
+        }
+        let result = { adopted: false };
+        await this.app.vault.process(file, (data) => {
+          const res = adoptReplyIntoContent(data, file.path, thread.id, text, mode, markResolved);
+          result = { adopted: res.adopted, reason: res.reason };
+          return res.content;
+        });
+        if (result.adopted) {
+          await this.indexManager.refreshFile(file);
+          new import_obsidian10.Notice(mode === "replace-quote" ? "\u5DF2\u66FF\u6362\u539F\u6587\u9009\u533A\u5E76\u66F4\u65B0\u7B14\u8BB0\u3002" : "\u5DF2\u5C06\u5EFA\u8BAE\u63D2\u5165\u6B63\u6587\u6BB5\u843D\u4E0B\u65B9\u3002");
+        } else {
+          new import_obsidian10.Notice(result.reason ?? "\u91C7\u7EB3\u5199\u56DE\u5931\u8D25\u3002", 6e3);
+        }
       }
-      let result = { adopted: false };
-      await this.app.vault.process(file, (data) => {
-        const res = adoptReplyIntoContent(data, file.path, thread.id, text, mode, markResolved);
-        result = { adopted: res.adopted, reason: res.reason };
-        return res.content;
-      });
-      if (result.adopted) {
-        await this.indexManager.refreshFile(file);
-        new import_obsidian8.Notice(mode === "replace-quote" ? "\u5DF2\u66FF\u6362\u539F\u6587\u9009\u533A\u5E76\u66F4\u65B0\u7B14\u8BB0\u3002" : "\u5DF2\u5C06\u5EFA\u8BAE\u63D2\u5165\u6B63\u6587\u6BB5\u843D\u4E0B\u65B9\u3002");
-      } else {
-        new import_obsidian8.Notice(result.reason ?? "\u91C7\u7EB3\u5199\u56DE\u5931\u8D25\u3002", 6e3);
-      }
-    });
+    );
     modal.open();
   }
   openExportModal(currentDocThreads) {
@@ -4889,7 +6967,7 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
         );
         const existing = this.app.vault.getAbstractFileByPath(outputPath);
         let outFile;
-        if (existing instanceof import_obsidian8.TFile) {
+        if (existing instanceof import_obsidian10.TFile) {
           await this.app.vault.modify(existing, md);
           outFile = existing;
         } else {
@@ -4897,7 +6975,7 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
           outFile = await this.app.vault.create(outputPath, md);
         }
         await this.app.workspace.getLeaf(false).openFile(outFile);
-        new import_obsidian8.Notice(`\u5DF2\u5BFC\u51FA ${filtered.length} \u6761\u6279\u6CE8\u81F3 ${outputPath}`);
+        new import_obsidian10.Notice(`\u5DF2\u5BFC\u51FA ${filtered.length} \u6761\u6279\u6CE8\u81F3 ${outputPath}`);
       }
     );
     modal.open();
@@ -4909,7 +6987,7 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
     const filePath = `${folder}/${safeStem} p${page}-${shortId}.png`;
     await this.ensureParentFolder(filePath);
     const existing = this.app.vault.getAbstractFileByPath(filePath);
-    if (existing instanceof import_obsidian8.TFile) {
+    if (existing instanceof import_obsidian10.TFile) {
       await this.app.vault.modifyBinary(existing, buffer);
     } else {
       await this.app.vault.createBinary(filePath, buffer);
@@ -4930,8 +7008,8 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
   }
   async replyToThread(thread, replyText, nextStatus, authorOverride) {
     const file = this.app.vault.getAbstractFileByPath(thread.filePath);
-    if (!(file instanceof import_obsidian8.TFile)) {
-      new import_obsidian8.Notice(`\u627E\u4E0D\u5230\u6279\u6CE8\u6240\u5728\u6587\u4EF6\uFF1A${thread.filePath}`);
+    if (!(file instanceof import_obsidian10.TFile)) {
+      new import_obsidian10.Notice(`\u627E\u4E0D\u5230\u6279\u6CE8\u6240\u5728\u6587\u4EF6\uFF1A${thread.filePath}`);
       return;
     }
     const author = (authorOverride ?? this.settings.authorName).trim() || "\u6211";
@@ -4945,12 +7023,12 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
       await this.indexManager.refreshFile(file);
       this.pdfController.syncAllPdfOverlays();
     } else {
-      new import_obsidian8.Notice(`\u672A\u627E\u5230\u7F16\u53F7\u4E3A ${thread.id} \u7684\u6279\u6CE8\u5757\uFF0C\u53EF\u80FD\u5DF2\u88AB\u624B\u52A8\u4FEE\u6539\u3002`);
+      new import_obsidian10.Notice(`\u672A\u627E\u5230\u7F16\u53F7\u4E3A ${thread.id} \u7684\u6279\u6CE8\u5757\uFF0C\u53EF\u80FD\u5DF2\u88AB\u624B\u52A8\u4FEE\u6539\u3002`);
     }
   }
   async editReply(thread, replyIndex, newBody) {
     const file = this.app.vault.getAbstractFileByPath(thread.filePath);
-    if (!(file instanceof import_obsidian8.TFile)) return;
+    if (!(file instanceof import_obsidian10.TFile)) return;
     let updated = false;
     await this.app.vault.process(file, (data) => {
       const res = editReplyInContent(data, file.path, thread.id, replyIndex, newBody);
@@ -4959,7 +7037,7 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
     });
     if (updated) {
       await this.indexManager.refreshFile(file);
-      new import_obsidian8.Notice("\u5DF2\u66F4\u65B0\u8BE5\u6761\u56DE\u590D\u3002");
+      new import_obsidian10.Notice("\u5DF2\u66F4\u65B0\u8BE5\u6761\u56DE\u590D\u3002");
     }
   }
   confirmDeleteReply(thread, replyIndex) {
@@ -4973,12 +7051,12 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
       `\u786E\u5B9A\u5220\u9664\u300C${reply?.author ?? ""}\u300D\u7684\u8FD9\u6761\u56DE\u590D\u5417\uFF1F`,
       async () => {
         const file = this.app.vault.getAbstractFileByPath(thread.filePath);
-        if (!(file instanceof import_obsidian8.TFile)) return;
+        if (!(file instanceof import_obsidian10.TFile)) return;
         await this.app.vault.process(file, (data) => {
           return deleteReplyFromContent(data, file.path, thread.id, replyIndex).content;
         });
         await this.indexManager.refreshFile(file);
-        new import_obsidian8.Notice("\u5DF2\u5220\u9664\u8BE5\u6761\u56DE\u590D\u3002");
+        new import_obsidian10.Notice("\u5DF2\u5220\u9664\u8BE5\u6761\u56DE\u590D\u3002");
       },
       "\u786E\u8BA4\u5220\u9664\u5355\u6761\u56DE\u590D"
     );
@@ -4986,7 +7064,7 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
   }
   async changeThreadStatus(thread, nextStatus) {
     const file = this.app.vault.getAbstractFileByPath(thread.filePath);
-    if (!(file instanceof import_obsidian8.TFile)) return;
+    if (!(file instanceof import_obsidian10.TFile)) return;
     await this.app.vault.process(file, (data) => {
       return updateThreadStatusInContent(data, file.path, thread.id, nextStatus).content;
     });
@@ -4995,7 +7073,7 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
   }
   async changeThreadCategory(thread, nextCategory) {
     const file = this.app.vault.getAbstractFileByPath(thread.filePath);
-    if (!(file instanceof import_obsidian8.TFile)) return;
+    if (!(file instanceof import_obsidian10.TFile)) return;
     await this.app.vault.process(file, (data) => {
       return updateThreadCategoryInContent(data, file.path, thread.id, nextCategory).content;
     });
@@ -5007,26 +7085,34 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
       this.app,
       `\u786E\u5B9A\u5F7B\u5E95\u5220\u9664\u6279\u6CE8\u3014${thread.id}\u3015\u53CA\u5176\u5168\u90E8 ${thread.replies.length} \u6761\u5BF9\u8BDD\u5417\uFF1F\u6B64\u64CD\u4F5C\u5C06\u4ECE\u6587\u4EF6 ${thread.filePath} \u4E2D\u79FB\u9664\u8BE5 Callout\u3002`,
       async () => {
+        const existingStream = this.liveStreams.get(thread.id);
+        if (existingStream) {
+          existingStream.abort();
+          this.liveStreams.delete(thread.id);
+        }
         const file = this.app.vault.getAbstractFileByPath(thread.filePath);
-        if (!(file instanceof import_obsidian8.TFile)) return;
+        if (!(file instanceof import_obsidian10.TFile)) return;
         await this.app.vault.process(file, (data) => {
           return deleteThreadFromContent(data, file.path, thread.id).content;
         });
         await this.indexManager.refreshFile(file);
         this.pdfController.syncAllPdfOverlays();
-        new import_obsidian8.Notice("\u5DF2\u5220\u9664\u6279\u6CE8\u7EBF\u7A0B\u3002");
+        if (this.activePopover?.getActiveThreadId() === thread.id) {
+          this.closeActivePopover();
+        }
+        new import_obsidian10.Notice("\u5DF2\u5220\u9664\u6279\u6CE8\u7EBF\u7A0B\u3002");
       },
       "\u786E\u8BA4\u5220\u9664\u6279\u6CE8\u7EBF\u7A0B"
     );
     modal.open();
   }
-  async triggerAgentReplyById(filePath, threadId, profileId, extraContext) {
+  async triggerAgentReplyById(filePath, threadId, profileId, extraContext, allowWebTool) {
     const thread = this.indexManager.getThreadsForFile(filePath).find((t) => t.id === threadId) ?? this.indexManager.findThreadById(threadId);
     if (!thread) {
-      new import_obsidian8.Notice("\u672A\u5B9A\u4F4D\u5230\u76EE\u6807\u6279\u6CE8\u7EBF\u7A0B\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002");
+      new import_obsidian10.Notice("\u672A\u5B9A\u4F4D\u5230\u76EE\u6807\u6279\u6CE8\u7EBF\u7A0B\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002");
       return;
     }
-    await this.triggerBuiltinAgentReply(thread, profileId, extraContext);
+    await this.triggerBuiltinAgentReply(thread, profileId, extraContext, allowWebTool);
   }
   async toggleResolveById(filePath, threadId) {
     const thread = this.indexManager.getThreadsForFile(filePath).find((t) => t.id === threadId) ?? this.indexManager.findThreadById(threadId);
@@ -5034,33 +7120,65 @@ var CollabAnnotationsPlugin = class extends import_obsidian8.Plugin {
     const next = thread.status === "resolved" ? "open" : "resolved";
     await this.changeThreadStatus(thread, next);
   }
-  async triggerBuiltinAgentReply(thread, profileId, extraContext) {
+  async triggerBuiltinAgentReply(thread, profileId, extraContext, allowWebTool) {
     if (this.settings.apiProfiles.length === 0) {
-      new import_obsidian8.Notice("\u5C1A\u672A\u914D\u7F6E\u5185\u7F6E\u6A21\u578B\u9884\u8BBE\uFF0C\u5DF2\u4E3A\u4F60\u6253\u5F00\u8BBE\u7F6E\uFF1B\u4E5F\u53EF\u4F7F\u7528\u9876\u90E8\u300C\u53D1Agent\u300D\u4EA4\u7ED9\u5916\u90E8 Agent\u3002");
+      new import_obsidian10.Notice("\u5C1A\u672A\u914D\u7F6E\u5185\u7F6E\u6A21\u578B\u9884\u8BBE\uFF0C\u5DF2\u4E3A\u4F60\u6253\u5F00\u8BBE\u7F6E\uFF1B\u4E5F\u53EF\u590D\u5236\u63D0\u793A\u8BCD\u4EA4\u7ED9\u5916\u90E8 Agent\u3002");
       this.openPluginSettings();
       return;
     }
-    this.forEachSidebar((v) => v.setAgentBusy(thread.id, true));
-    new import_obsidian8.Notice(`\u6B63\u5728\u8BF7\u6C42 ${this.settings.agentDisplayName} \u56DE\u590D\u6279\u6CE8\u3014${thread.id}\u3015\u2026`);
+    const prev = this.liveStreams.get(thread.id);
+    if (prev && (prev.status === "thinking" || prev.status === "streaming")) {
+      prev.abort();
+    }
     try {
-      const res = await runBuiltinAgentReply(
-        this.app,
-        this.settings,
-        thread,
+      const res = await streamBuiltinAgentReply(this.app, this.settings, thread, {
         profileId,
-        extraContext
-      );
-      await this.replyToThread(
-        thread,
-        res.replyMarkdown,
-        "replied",
-        this.settings.agentDisplayName || "Agent"
-      );
-      new import_obsidian8.Notice(`${this.settings.agentDisplayName}\uFF08${res.profileName}\uFF09\u5DF2\u5C06\u56DE\u590D\u5199\u5165\u539F\u4F4D Callout\u3002`);
+        extraContext,
+        allowVaultTool: this.settings.enableVaultSearchTool,
+        allowWebTool: allowWebTool ?? this.settings.enableWebSearchTool,
+        onUpdate: (liveState) => {
+          this.liveStreams.set(thread.id, liveState);
+          this.emitStreamChange(thread.id);
+        }
+      });
+      const finalText = res.finalMarkdown.trim();
+      if (finalText) {
+        const latestThread = this.indexManager.findThreadById(thread.id) ?? thread;
+        const nextReplyIdx = latestThread.replies.length;
+        this.recordReplyTrace(thread.id, nextReplyIdx, {
+          profileName: res.state.profileName,
+          durationSec: res.state.durationSec ?? 0,
+          reasoning: res.state.reasoning,
+          toolSteps: res.state.toolSteps,
+          sources: res.state.sources
+        });
+        await this.replyToThread(
+          latestThread,
+          finalText,
+          "replied",
+          this.settings.agentDisplayName || "Agent"
+        );
+      }
+      this.liveStreams.delete(thread.id);
+      this.emitStreamChange(thread.id);
     } catch (err) {
-      new import_obsidian8.Notice(`Agent \u56DE\u590D\u5931\u8D25\uFF1A${err instanceof Error ? err.message : String(err)}`, 7e3);
-    } finally {
-      this.forEachSidebar((v) => v.setAgentBusy(thread.id, false));
+      const cur = this.liveStreams.get(thread.id);
+      if (!cur || cur.status !== "error") {
+        this.liveStreams.set(thread.id, {
+          threadId: thread.id,
+          profileName: resolveActiveProfile(this.settings, profileId)?.name ?? "Agent",
+          status: "error",
+          startedAt: Date.now(),
+          toolSteps: [],
+          reasoning: "",
+          content: "",
+          sources: [],
+          error: err instanceof Error ? err.message : String(err),
+          abort: () => {
+          }
+        });
+      }
+      this.emitStreamChange(thread.id);
     }
   }
   async jumpToThread(thread) {

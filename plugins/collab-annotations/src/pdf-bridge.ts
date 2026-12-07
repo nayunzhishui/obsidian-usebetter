@@ -262,7 +262,7 @@ export class PdfAnnotationController {
     const onMouseDown = (ev: MouseEvent) => {
       if (ev.button !== 0) return;
       const targetEl = ev.target instanceof Element ? ev.target : (ev.target as Node | null)?.parentElement ?? null;
-      if (targetEl?.closest(".ca-floating-trigger")) return;
+      if (targetEl?.closest(".ca-floating-trigger, .ca-chat-popover")) return;
       this.hideButton();
 
       const pageEl = targetEl?.closest(".page[data-page-number]") as HTMLElement | null;
@@ -344,7 +344,7 @@ export class PdfAnnotationController {
 
       if (ev.button !== 0) return;
       const targetEl = ev.target instanceof Element ? ev.target : (ev.target as Node | null)?.parentElement ?? null;
-      if (targetEl?.closest(".ca-floating-trigger")) return;
+      if (targetEl?.closest(".ca-floating-trigger, .ca-chat-popover")) return;
       if (!targetEl?.closest(".pdf-container, .pdf-viewer-container, .pdf-embed")) return;
       this.scheduleTextSelectionCheck(doc);
     };

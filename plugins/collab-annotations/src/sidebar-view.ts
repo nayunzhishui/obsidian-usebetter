@@ -1,13 +1,25 @@
-// Author: Antigravity | Date: 2026-12-06 | Tool created by Antigravity
+// Author: Antigravity | Date: 2026-12-07 | Tool created by Antigravity
 
-import { ItemView, MarkdownRenderer, MarkdownView, Notice, setIcon, TFile, WorkspaceLeaf } from "obsidian";
-import { buildExternalAgentPrompt } from "./agent-runner";
+import {
+  ItemView,
+  MarkdownRenderer,
+  MarkdownView,
+  Menu,
+  Notice,
+  setIcon,
+  TFile,
+  WorkspaceLeaf,
+} from "obsidian";
+import { buildExternalAgentPrompt, resolveActiveProfile } from "./agent-runner";
 import { AnnotationIndexManager } from "./index-manager";
 import { categoryToLabel, statusToLabel } from "./parser";
+import { formatToolStepLabel, getToolStepIcon } from "./popover-chat";
 import {
   ALL_CATEGORIES,
   AnnotationThread,
   CollabAnnotationsSettings,
+  LiveStreamState,
+  SavedReplyTrace,
   ThreadCategory,
   ThreadStatus,
 } from "./types";
@@ -17,16 +29,29 @@ export const COLLAB_ANNOTATIONS_VIEW_TYPE = "collab-annotations-view";
 export interface SidebarViewActions {
   getSettings: () => CollabAnnotationsSettings;
   getIndexManager: () => AnnotationIndexManager;
+  getLiveStream: (threadId: string) => LiveStreamState | undefined;
+  getReplyTrace: (threadId: string, replyIndex: number) => SavedReplyTrace | undefined;
+  onStreamChange: (listener: (threadId: string) => void) => () => void;
+  onToggleInstantMode: (next: boolean) => Promise<void>;
   isPdfBoxMode: () => boolean;
   onTogglePdfBoxMode: () => void;
   onSyncInboxNow: () => Promise<void>;
   onOpenExportModal: (currentDocThreads: AnnotationThread[] | null) => void;
   onJumpToThread: (thread: AnnotationThread) => Promise<void>;
-  onReplyThread: (thread: AnnotationThread, replyText: string, nextStatus: ThreadStatus) => Promise<void>;
+  onOpenThreadPopover: (thread: AnnotationThread) => void;
+  onReplyThread: (
+    thread: AnnotationThread,
+    replyText: string,
+    opts?: { triggerAgent?: boolean; profileId?: string; allowWebTool?: boolean }
+  ) => Promise<void>;
   onEditReply: (thread: AnnotationThread, replyIndex: number, newBody: string) => Promise<void>;
   onDeleteReply: (thread: AnnotationThread, replyIndex: number) => void;
   onAdoptReply: (thread: AnnotationThread, replyBody: string) => void;
-  onTriggerAgentReply: (thread: AnnotationThread, profileId?: string) => Promise<void>;
+  onTriggerAgentReply: (
+    thread: AnnotationThread,
+    opts?: { profileId?: string; allowWebTool?: boolean }
+  ) => Promise<void>;
+  onEscalateToCli: (thread: AnnotationThread) => Promise<void>;
   onChangeStatus: (thread: AnnotationThread, nextStatus: ThreadStatus) => Promise<void>;
   onChangeCategory: (thread: AnnotationThread, nextCategory: ThreadCategory) => Promise<void>;
   onDeleteThread: (thread: AnnotationThread) => void;
@@ -44,18 +69,29 @@ export class CollabAnnotationsSidebarView extends ItemView {
   private statusFilter: StatusFilter = "all";
   private categoryFilter: CategoryFilter = "all";
   private kindFilter: KindFilter = "all";
+  private searchOpen = false;
   private searchQuery = "";
   private focusedThreadId: string | null = null;
   private editingReplyKey: string | null = null;
   private selectedProfileByThread: Map<string, string> = new Map();
-  private busyAgentThreads: Set<string> = new Set();
+  private expandedTraceKeys: Set<string> = new Set();
+  private liveReasoningExpanded: Map<string, boolean> = new Map();
+  private lastStreamRenderByThread: Map<string, number> = new Map();
+
   private activeDocPath: string | null = null;
   private activeDocIsPdf = false;
   private unsubscribeIndex: (() => void) | null = null;
+  private unsubscribeStream: (() => void) | null = null;
+
   private listContainer: HTMLElement | null = null;
   private headerCountCurrent: HTMLElement | null = null;
   private headerCountInbox: HTMLElement | null = null;
-  private boxModeBtn: HTMLButtonElement | null = null;
+  private instantBtnEl: HTMLButtonElement | null = null;
+  private filterBtnEl: HTMLButtonElement | null = null;
+  private pdfBoxIndicatorEl: HTMLElement | null = null;
+  private searchBarWrap: HTMLElement | null = null;
+  private searchInputEl: HTMLInputElement | null = null;
+  private activeFilterStripEl: HTMLElement | null = null;
 
   constructor(leaf: WorkspaceLeaf, actions: SidebarViewActions) {
     super(leaf);
@@ -82,11 +118,16 @@ export class CollabAnnotationsSidebarView extends ItemView {
     this.unsubscribeIndex = this.actions.getIndexManager().onChange(() => {
       this.renderThreadList();
     });
+    this.unsubscribeStream = this.actions.onStreamChange((threadId) => {
+      this.updateLiveStreamSlot(threadId);
+    });
   }
 
   async onClose(): Promise<void> {
     this.unsubscribeIndex?.();
     this.unsubscribeIndex = null;
+    this.unsubscribeStream?.();
+    this.unsubscribeStream = null;
     this.contentEl.empty();
   }
 
@@ -96,23 +137,14 @@ export class CollabAnnotationsSidebarView extends ItemView {
   }
 
   notifySettingsChanged(): void {
+    this.syncHeaderChromeState();
     this.renderThreadList();
   }
 
   notifyPdfBoxModeChanged(active: boolean): void {
-    if (this.boxModeBtn) {
-      this.boxModeBtn.classList.toggle("is-active", active);
-      const label = this.boxModeBtn.querySelector(".ca-tool-label");
-      if (label) {
-        label.textContent = active ? "框选:开" : "框选";
-      }
+    if (this.pdfBoxIndicatorEl) {
+      this.pdfBoxIndicatorEl.classList.toggle("is-hidden", !active);
     }
-  }
-
-  setAgentBusy(threadId: string, busy: boolean): void {
-    if (busy) this.busyAgentThreads.add(threadId);
-    else this.busyAgentThreads.delete(threadId);
-    this.renderThreadList();
   }
 
   focusThread(_filePath: string, threadId: string): void {
@@ -123,22 +155,25 @@ export class CollabAnnotationsSidebarView extends ItemView {
     if (!inCurrent) {
       this.statusFilter = "all";
       this.categoryFilter = "all";
+      this.kindFilter = "all";
     }
     this.buildShell();
     this.renderThreadList();
 
     window.setTimeout(() => {
-      const card = this.contentEl.querySelector(`.ca-thread-card[data-thread-id="${threadId}"]`) as HTMLElement | null;
+      const card = this.contentEl.querySelector(
+        `.ca-thread-item[data-thread-id="${threadId}"]`
+      ) as HTMLElement | null;
       if (card) {
         card.scrollIntoView({ behavior: "smooth", block: "center" });
         card.classList.remove("ca-flash-target");
         void card.offsetWidth;
         card.classList.add("ca-flash-target");
-        const input = card.querySelector("textarea.ca-reply-input") as HTMLTextAreaElement | null;
+        const input = card.querySelector("textarea.ca-composer-input") as HTMLTextAreaElement | null;
         input?.focus();
-        window.setTimeout(() => card.classList.remove("ca-flash-target"), 1800);
+        window.setTimeout(() => card.classList.remove("ca-flash-target"), 1600);
       }
-    }, 80);
+    }, 60);
   }
 
   private updateActiveDocumentContext(): void {
@@ -179,27 +214,17 @@ export class CollabAnnotationsSidebarView extends ItemView {
   getCurrentDocumentThreads(): AnnotationThread[] {
     if (!this.activeDocPath) return [];
     const idx = this.actions.getIndexManager();
-    if (this.activeDocIsPdf) {
-      return idx.getThreadsForPdf(this.activeDocPath);
-    }
-    return idx.getThreadsForFile(this.activeDocPath);
+    return this.activeDocIsPdf
+      ? idx.getThreadsForPdf(this.activeDocPath)
+      : idx.getThreadsForFile(this.activeDocPath);
   }
 
-  private createToolButton(
-    parent: HTMLElement,
-    iconName: string,
-    label: string,
-    title: string,
-    extraCls = ""
-  ): HTMLButtonElement {
-    const btn = parent.createEl("button", {
-      cls: `ca-tool-btn ${extraCls}`.trim(),
-      attr: { type: "button", title },
-    });
-    const iconEl = btn.createSpan({ cls: "ca-tool-icon" });
-    setIcon(iconEl, iconName);
-    btn.createSpan({ cls: "ca-tool-label", text: label });
-    return btn;
+  private hasActiveFilters(): boolean {
+    return (
+      this.statusFilter !== "all" ||
+      this.categoryFilter !== "all" ||
+      (this.activeTab === "inbox" && this.kindFilter !== "all")
+    );
   }
 
   private buildShell(): void {
@@ -207,175 +232,303 @@ export class CollabAnnotationsSidebarView extends ItemView {
     contentEl.empty();
     contentEl.addClass("ca-sidebar");
 
-    // 1. Segmented Control Tabs
-    const topBar = contentEl.createDiv({ cls: "ca-sidebar-topbar" });
-    const segmented = topBar.createDiv({ cls: "ca-segmented" });
+    // 1. Calm single-row Linear x Notion header
+    const header = contentEl.createDiv({ cls: "ca-header" });
 
-    const tabCurrent = segmented.createEl("button", {
-      cls: `ca-seg-btn ${this.activeTab === "current" ? "is-active" : ""}`,
+    const tabs = header.createDiv({ cls: "ca-tabs" });
+
+    const tabCurrent = tabs.createEl("button", {
+      cls: `ca-tab ${this.activeTab === "current" ? "is-active" : ""}`,
       attr: { type: "button" },
     });
-    tabCurrent.createSpan({ cls: "ca-seg-label", text: "当前文档" });
-    this.headerCountCurrent = tabCurrent.createSpan({ cls: "ca-seg-badge", text: "0" });
+    tabCurrent.createSpan({ text: "本文" });
+    this.headerCountCurrent = tabCurrent.createSpan({ cls: "ca-tab-count", text: "0" });
     tabCurrent.addEventListener("click", () => {
+      if (this.activeTab === "current") return;
       this.activeTab = "current";
       this.buildShell();
       this.renderThreadList();
     });
 
-    const tabInbox = segmented.createEl("button", {
-      cls: `ca-seg-btn ${this.activeTab === "inbox" ? "is-active" : ""}`,
+    const tabInbox = tabs.createEl("button", {
+      cls: `ca-tab ${this.activeTab === "inbox" ? "is-active" : ""}`,
       attr: { type: "button" },
     });
-    tabInbox.createSpan({ cls: "ca-seg-label", text: "全库待办" });
-    this.headerCountInbox = tabInbox.createSpan({ cls: "ca-seg-badge", text: "0" });
+    tabInbox.createSpan({ text: "全库" });
+    this.headerCountInbox = tabInbox.createSpan({ cls: "ca-tab-count", text: "0" });
     tabInbox.addEventListener("click", () => {
+      if (this.activeTab === "inbox") return;
       this.activeTab = "inbox";
       this.buildShell();
       this.renderThreadList();
     });
 
-    // 2. Compact 4-action Toolbar
-    const tools = contentEl.createDiv({ cls: "ca-toolbar ca-toolbar-4" });
+    const headerActions = header.createDiv({ cls: "ca-header-actions" });
 
-    this.boxModeBtn = this.createToolButton(
-      tools,
-      "crop",
-      this.actions.isPdfBoxMode() ? "框选:开" : "框选",
-      "开启/关闭 PDF 矩形区域框选截图模式（平时也可按 Alt+拖拽）",
-      this.actions.isPdfBoxMode() ? "is-active" : ""
-    );
-    this.boxModeBtn.addEventListener("click", () => this.actions.onTogglePdfBoxMode());
+    // Subtle PDF box-select active pill (hidden unless PDF box mode is ON)
+    this.pdfBoxIndicatorEl = headerActions.createEl("button", {
+      cls: `ca-box-pill ${this.actions.isPdfBoxMode() ? "" : "is-hidden"}`,
+      text: "框选中",
+      attr: { type: "button", title: "点击退出 PDF 框选模式（或按 Esc）" },
+    });
+    this.pdfBoxIndicatorEl.addEventListener("click", () => this.actions.onTogglePdfBoxMode());
 
-    const copyAgentBtn = this.createToolButton(
-      tools,
-      "bot",
-      "发Agent",
-      "复制待回复批注任务提示词，粘贴给 Antigravity / Claude Code / Codex"
-    );
-    copyAgentBtn.addEventListener("click", async () => {
-      const threads =
-        this.activeTab === "current"
-          ? this.getCurrentDocumentThreads()
-          : this.actions.getIndexManager().getAllThreads();
-      const openCount = threads.filter((t) => t.status === "open").length;
-      if (openCount === 0) {
-        new Notice("当前视图没有待回复的批注。");
-        return;
-      }
-      const label =
-        this.activeTab === "current" && this.activeDocPath
-          ? this.activeDocPath
-          : "全库待办";
-      const prompt = buildExternalAgentPrompt(this.actions.getSettings(), threads, label);
-      await navigator.clipboard.writeText(prompt);
-      new Notice(`已复制 ${openCount} 条待回复批注的外部 Agent 任务提示词。`);
+    // Instant Mode 1-click toggle
+    this.instantBtnEl = headerActions.createEl("button", {
+      cls: "ca-icon-ghost",
+      attr: { type: "button" },
+    });
+    setIcon(this.instantBtnEl, "zap");
+    this.instantBtnEl.addEventListener("click", async () => {
+      const next = !this.actions.getSettings().autoInstantReply;
+      await this.actions.onToggleInstantMode(next);
+      this.syncHeaderChromeState();
+      new Notice(next ? "即时伴聊已开启：批注后立即流式回复。" : "已切为静默批注模式。");
     });
 
-    const exportBtn = this.createToolButton(
-      tools,
-      "file-output",
-      "导出",
-      "将当前文档或全库批注按分类与状态汇总导出为 Markdown 复盘报告"
-    );
-    exportBtn.addEventListener("click", () => {
-      this.actions.onOpenExportModal(this.activeDocPath ? this.getCurrentDocumentThreads() : null);
+    // Search toggle
+    const searchToggleBtn = headerActions.createEl("button", {
+      cls: `ca-icon-ghost ${this.searchOpen || this.searchQuery ? "is-active" : ""}`,
+      attr: { type: "button", title: "搜索批注" },
     });
-
-    const syncBtn = this.createToolButton(
-      tools,
-      "refresh-cw",
-      "同步",
-      "重新扫描全库批注并刷新外部 Agent 待办索引文件"
-    );
-    syncBtn.addEventListener("click", async () => {
-      await this.actions.onSyncInboxNow();
-      new Notice("全库批注与待办索引已刷新。");
-    });
-
-    // 3. Status + Category Filters & Search
-    const filterBar = contentEl.createDiv({ cls: "ca-filters" });
-    const statuses: Array<[StatusFilter, string, string]> = [
-      ["all", "全部", ""],
-      ["open", "待回复", "dot-open"],
-      ["replied", "已回复", "dot-replied"],
-      ["resolved", "已解决", "dot-resolved"],
-    ];
-    const chipRow = filterBar.createDiv({ cls: "ca-chip-row" });
-    for (const [val, label, dotCls] of statuses) {
-      const chip = chipRow.createEl("button", {
-        cls: `ca-chip ${this.statusFilter === val ? "is-active" : ""}`,
-        attr: { type: "button" },
-      });
-      if (dotCls) chip.createSpan({ cls: `ca-chip-dot ${dotCls}` });
-      chip.createSpan({ text: label });
-      chip.addEventListener("click", () => {
-        this.statusFilter = val;
-        this.buildShell();
+    setIcon(searchToggleBtn, "search");
+    searchToggleBtn.addEventListener("click", () => {
+      this.searchOpen = !this.searchOpen;
+      if (!this.searchOpen && this.searchQuery) {
+        this.searchQuery = "";
+        if (this.searchInputEl) this.searchInputEl.value = "";
         this.renderThreadList();
+      }
+      this.searchBarWrap?.classList.toggle("is-hidden", !this.searchOpen);
+      searchToggleBtn.classList.toggle("is-active", this.searchOpen);
+      if (this.searchOpen) {
+        window.setTimeout(() => this.searchInputEl?.focus(), 20);
+      }
+    });
+
+    // Filter menu trigger (replaces 3 stacked chip rows!)
+    this.filterBtnEl = headerActions.createEl("button", {
+      cls: "ca-icon-ghost ca-filter-btn",
+      attr: { type: "button", title: "筛选状态与分类" },
+    });
+    setIcon(this.filterBtnEl, "sliders-horizontal");
+    this.filterBtnEl.addEventListener("click", (ev) => this.openFilterMenu(ev));
+
+    // Overflow more-actions menu
+    const moreBtn = headerActions.createEl("button", {
+      cls: "ca-icon-ghost",
+      attr: { type: "button", title: "更多操作" },
+    });
+    setIcon(moreBtn, "more-horizontal");
+    moreBtn.addEventListener("click", (ev) => this.openMoreMenu(ev));
+
+    // 2. Collapsible inline search bar (hidden by default)
+    this.searchBarWrap = contentEl.createDiv({
+      cls: `ca-search-drawer ${this.searchOpen || this.searchQuery ? "" : "is-hidden"}`,
+    });
+    const searchIc = this.searchBarWrap.createSpan({ cls: "ca-search-icon" });
+    setIcon(searchIc, "search");
+    this.searchInputEl = this.searchBarWrap.createEl("input", {
+      cls: "ca-search-input",
+      attr: { type: "search", placeholder: "搜索选文、笔记或对话…" },
+    });
+    this.searchInputEl.value = this.searchQuery;
+    this.searchInputEl.addEventListener("input", () => {
+      this.searchQuery = this.searchInputEl?.value.trim().toLowerCase() ?? "";
+      this.renderThreadList();
+    });
+
+    // 3. Quiet active-filter summary strip (only visible when a filter is active)
+    this.activeFilterStripEl = contentEl.createDiv({ cls: "ca-active-filters is-hidden" });
+
+    // 4. Main editorial thread feed
+    this.listContainer = contentEl.createDiv({ cls: "ca-thread-feed" });
+
+    this.syncHeaderChromeState();
+  }
+
+  private syncHeaderChromeState(): void {
+    const settings = this.actions.getSettings();
+    if (this.instantBtnEl) {
+      this.instantBtnEl.classList.toggle("is-accent-on", settings.autoInstantReply);
+      this.instantBtnEl.title = settings.autoInstantReply
+        ? "即时伴聊已开（划词/追问自动流式回复，点击切静默）"
+        : "静默批注模式（点击开启即时伴聊）";
+    }
+    if (this.filterBtnEl) {
+      this.filterBtnEl.classList.toggle("has-active-filter", this.hasActiveFilters());
+    }
+    if (this.pdfBoxIndicatorEl) {
+      this.pdfBoxIndicatorEl.classList.toggle("is-hidden", !this.actions.isPdfBoxMode());
+    }
+    this.renderActiveFilterStrip();
+  }
+
+  private renderActiveFilterStrip(): void {
+    const el = this.activeFilterStripEl;
+    if (!el) return;
+    el.empty();
+    if (!this.hasActiveFilters()) {
+      el.classList.add("is-hidden");
+      return;
+    }
+    el.classList.remove("is-hidden");
+
+    const labels: string[] = [];
+    if (this.statusFilter !== "all") labels.push(statusToLabel(this.statusFilter));
+    if (this.categoryFilter !== "all") labels.push(categoryToLabel(this.categoryFilter));
+    if (this.activeTab === "inbox" && this.kindFilter !== "all") {
+      labels.push(this.kindFilter === "pdf" ? "PDF" : "Markdown");
+    }
+    el.createSpan({ cls: "ca-active-filter-text", text: `筛选：${labels.join(" · ")}` });
+    const clearBtn = el.createEl("button", {
+      cls: "ca-inline-link-btn",
+      text: "清除",
+      attr: { type: "button" },
+    });
+    clearBtn.addEventListener("click", () => {
+      this.statusFilter = "all";
+      this.categoryFilter = "all";
+      this.kindFilter = "all";
+      this.syncHeaderChromeState();
+      this.renderThreadList();
+    });
+  }
+
+  private openFilterMenu(ev: MouseEvent): void {
+    const menu = new Menu();
+
+    const statuses: Array<[StatusFilter, string]> = [
+      ["all", "全部状态"],
+      ["open", "待回复"],
+      ["replied", "已回复"],
+      ["resolved", "已解决"],
+    ];
+    for (const [val, label] of statuses) {
+      menu.addItem((item) => {
+        item
+          .setTitle(label)
+          .setChecked(this.statusFilter === val)
+          .onClick(() => {
+            this.statusFilter = val;
+            this.syncHeaderChromeState();
+            this.renderThreadList();
+          });
       });
     }
 
-    // Category filter row
-    const catRow = filterBar.createDiv({ cls: "ca-chip-row" });
-    const allCatChip = catRow.createEl("button", {
-      cls: `ca-chip ${this.categoryFilter === "all" ? "is-active" : ""}`,
-      text: "全部分类",
-      attr: { type: "button" },
-    });
-    allCatChip.addEventListener("click", () => {
-      this.categoryFilter = "all";
-      this.buildShell();
-      this.renderThreadList();
+    menu.addSeparator();
+    menu.addItem((item) => {
+      item
+        .setTitle("全部分类")
+        .setChecked(this.categoryFilter === "all")
+        .onClick(() => {
+          this.categoryFilter = "all";
+          this.syncHeaderChromeState();
+          this.renderThreadList();
+        });
     });
     for (const cat of ALL_CATEGORIES) {
-      const cChip = catRow.createEl("button", {
-        cls: `ca-chip ca-cat-chip-${cat} ${this.categoryFilter === cat ? "is-active" : ""}`,
-        text: categoryToLabel(cat),
-        attr: { type: "button" },
-      });
-      cChip.addEventListener("click", () => {
-        this.categoryFilter = cat;
-        this.buildShell();
-        this.renderThreadList();
+      menu.addItem((item) => {
+        item
+          .setTitle(categoryToLabel(cat))
+          .setChecked(this.categoryFilter === cat)
+          .onClick(() => {
+            this.categoryFilter = cat;
+            this.syncHeaderChromeState();
+            this.renderThreadList();
+          });
       });
     }
 
     if (this.activeTab === "inbox") {
-      const kindRow = filterBar.createDiv({ cls: "ca-chip-row" });
+      menu.addSeparator();
       const kinds: Array<[KindFilter, string]> = [
-        ["all", "全部来源"],
-        ["markdown", "Markdown"],
-        ["pdf", "PDF"],
+        ["all", "全部来源（Markdown + PDF）"],
+        ["markdown", "仅 Markdown 笔记"],
+        ["pdf", "仅 PDF 批注"],
       ];
       for (const [val, label] of kinds) {
-        const chip = kindRow.createEl("button", {
-          cls: `ca-chip ca-chip-kind ${this.kindFilter === val ? "is-active" : ""}`,
-          text: label,
-          attr: { type: "button" },
-        });
-        chip.addEventListener("click", () => {
-          this.kindFilter = val;
-          this.buildShell();
-          this.renderThreadList();
+        menu.addItem((item) => {
+          item
+            .setTitle(label)
+            .setChecked(this.kindFilter === val)
+            .onClick(() => {
+              this.kindFilter = val;
+              this.syncHeaderChromeState();
+              this.renderThreadList();
+            });
         });
       }
     }
 
-    const searchWrap = filterBar.createDiv({ cls: "ca-search-wrap" });
-    const searchIcon = searchWrap.createSpan({ cls: "ca-search-icon" });
-    setIcon(searchIcon, "search");
-    const searchInput = searchWrap.createEl("input", {
-      cls: "ca-search-input",
-      attr: { type: "search", placeholder: "搜索选文、笔记或回复…" },
-    });
-    searchInput.value = this.searchQuery;
-    searchInput.addEventListener("input", () => {
-      this.searchQuery = searchInput.value.trim().toLowerCase();
-      this.renderThreadList();
+    menu.showAtMouseEvent(ev);
+  }
+
+  private openMoreMenu(ev: MouseEvent): void {
+    const menu = new Menu();
+    const boxActive = this.actions.isPdfBoxMode();
+
+    menu.addItem((item) => {
+      item
+        .setTitle(boxActive ? "关闭 PDF 框选截图模式" : "开启 PDF 框选截图模式")
+        .setIcon("crop")
+        .setChecked(boxActive)
+        .onClick(() => this.actions.onTogglePdfBoxMode());
     });
 
-    this.listContainer = contentEl.createDiv({ cls: "ca-thread-list" });
+    menu.addItem((item) => {
+      item
+        .setTitle("复制外部 Agent 任务提示词")
+        .setIcon("bot")
+        .onClick(async () => {
+          const threads =
+            this.activeTab === "current"
+              ? this.getCurrentDocumentThreads()
+              : this.actions.getIndexManager().getAllThreads();
+          const openCount = threads.filter((t) => t.status === "open").length;
+          if (openCount === 0) {
+            new Notice("当前视图没有待回复的批注。");
+            return;
+          }
+          const label =
+            this.activeTab === "current" && this.activeDocPath
+              ? this.activeDocPath
+              : "全库待办";
+          const prompt = buildExternalAgentPrompt(this.actions.getSettings(), threads, label);
+          await navigator.clipboard.writeText(prompt);
+          new Notice(`已复制 ${openCount} 条待回复批注的外部 Agent 任务提示词。`);
+        });
+    });
+
+    menu.addItem((item) => {
+      item
+        .setTitle("导出批注汇总报告…")
+        .setIcon("file-output")
+        .onClick(() => {
+          this.actions.onOpenExportModal(this.activeDocPath ? this.getCurrentDocumentThreads() : null);
+        });
+    });
+
+    menu.addItem((item) => {
+      item
+        .setTitle("重新扫描并同步待办索引")
+        .setIcon("refresh-cw")
+        .onClick(async () => {
+          await this.actions.onSyncInboxNow();
+          new Notice("全库批注与待办索引已刷新。");
+        });
+    });
+
+    menu.addSeparator();
+    menu.addItem((item) => {
+      item
+        .setTitle("模型预设与插件设置…")
+        .setIcon("settings")
+        .onClick(() => this.actions.onOpenSettings());
+    });
+
+    menu.showAtMouseEvent(ev);
   }
 
   private renderThreadList(): void {
@@ -385,28 +538,30 @@ export class CollabAnnotationsSidebarView extends ItemView {
     const openTotal = allThreads.filter((t) => t.status === "open").length;
 
     if (this.headerCountCurrent) {
-      this.headerCountCurrent.textContent = String(curThreads.length);
+      this.headerCountCurrent.textContent = curThreads.length > 0 ? String(curThreads.length) : "";
     }
     if (this.headerCountInbox) {
-      this.headerCountInbox.textContent = String(openTotal);
+      this.headerCountInbox.textContent = openTotal > 0 ? String(openTotal) : "";
     }
 
     if (!this.listContainer) return;
     const container = this.listContainer;
     container.empty();
 
-    if (this.activeTab === "current") {
-      const docBanner = container.createDiv({ cls: "ca-current-doc-banner" });
-      const docIcon = docBanner.createSpan({ cls: "ca-doc-icon" });
-      setIcon(docIcon, this.activeDocIsPdf ? "file-text" : "book-open");
-      const docText = docBanner.createSpan({ cls: "ca-doc-name" });
-      if (this.activeDocPath) {
-        const shortName = this.activeDocPath.split("/").pop()?.replace(/\.md$/i, "") ?? this.activeDocPath;
-        docText.setText(shortName);
-        docBanner.title = this.activeDocPath;
-      } else {
-        docText.setText("未打开笔记或 PDF");
-      }
+    if (this.activeTab === "current" && this.activeDocPath) {
+      const docStrip = container.createDiv({ cls: "ca-doc-strip" });
+      const shortName = this.activeDocPath.split("/").pop()?.replace(/\.md$/i, "") ?? this.activeDocPath;
+      docStrip.createSpan({ cls: "ca-doc-strip-name", text: shortName, attr: { title: this.activeDocPath } });
+      const settings = this.actions.getSettings();
+      const activeProf = resolveActiveProfile(settings);
+      docStrip.createSpan({
+        cls: "ca-doc-strip-mode",
+        text: settings.autoInstantReply
+          ? activeProf
+            ? `即时 · ${activeProf.name.slice(0, 12)}`
+            : "即时（待配置模型）"
+          : "静默批注",
+      });
     }
 
     const sourceList = this.activeTab === "current" ? curThreads : allThreads;
@@ -435,130 +590,165 @@ export class CollabAnnotationsSidebarView extends ItemView {
     });
 
     if (filtered.length === 0) {
-      const empty = container.createDiv({ cls: "ca-empty-state" });
-      const emptyIcon = empty.createDiv({ cls: "ca-empty-icon" });
-      setIcon(emptyIcon, "message-square-dashed");
+      const empty = container.createDiv({ cls: "ca-empty" });
+      const emptyIc = empty.createDiv({ cls: "ca-empty-icon" });
+      setIcon(emptyIc, "message-square-text");
       empty.createDiv({
         cls: "ca-empty-title",
         text: this.activeTab === "current" ? "当前文档暂无批注" : "暂无符合条件的批注",
       });
       if (this.activeTab === "current") {
-        const hints = empty.createDiv({ cls: "ca-empty-hints" });
-        hints.createDiv({ text: "• 笔记：阅读/编辑视图划词点「批注」或右键" });
-        hints.createDiv({ text: "• PDF：划词或 Alt+拖拽框选公式图表" });
-        hints.createDiv({ text: "• 文献伴读：在双语译文/摘要中直接划词批注" });
+        const sub = empty.createDiv({ cls: "ca-empty-sub" });
+        sub.createDiv({ text: "在正文、PDF 或双语译文中划词，即可就地展开流式批注对话。" });
+        sub.createDiv({ text: "在 PDF 页面按住 Alt 拖拽，可框选公式与图表。" });
       }
       return;
     }
 
     for (const thread of filtered) {
-      this.renderThreadCard(container, thread);
+      this.renderThreadItem(container, thread);
     }
   }
 
-  private renderThreadCard(container: HTMLElement, thread: AnnotationThread): void {
-    const card = container.createDiv({
-      cls: `ca-thread-card ca-card-status-${thread.status} ca-card-cat-${thread.category} ${
+  private renderThreadItem(container: HTMLElement, thread: AnnotationThread): void {
+    const item = container.createDiv({
+      cls: `ca-thread-item ca-state-${thread.status} ${
         this.focusedThreadId === thread.id ? "is-focused" : ""
       }`,
       attr: { "data-thread-id": thread.id },
     });
 
-    // Header row
-    const head = card.createDiv({ cls: "ca-card-head" });
-    head.createSpan({
-      cls: `ca-status-pill ca-pill-${thread.status}`,
-      text: statusToLabel(thread.status),
+    // 1. Calm editorial header row (no raw <select>, no pill spam)
+    const head = item.createDiv({ cls: "ca-item-head" });
+    const headLeft = head.createDiv({ cls: "ca-item-head-left" });
+
+    // Category trigger with 6px semantic dot -> opens native Menu
+    const catBtn = headLeft.createEl("button", {
+      cls: "ca-cat-trigger",
+      attr: { type: "button", title: "点击切换批注分类" },
+    });
+    catBtn.createSpan({ cls: `ca-dot ca-dot-cat-${thread.category}` });
+    catBtn.createSpan({ text: categoryToLabel(thread.category) });
+    catBtn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const menu = new Menu();
+      for (const c of ALL_CATEGORIES) {
+        menu.addItem((mi) => {
+          mi.setTitle(categoryToLabel(c))
+            .setChecked(c === thread.category)
+            .onClick(() => void this.actions.onChangeCategory(thread, c));
+        });
+      }
+      menu.showAtMouseEvent(ev);
     });
 
-    // Clickable category pill to cycle or switch category cleanly
-    const catSelect = head.createEl("select", {
-      cls: `ca-cat-select ca-cat-pill-${thread.category}`,
-      attr: { title: "点击切换批注分类" },
+    headLeft.createSpan({ cls: "ca-sep-dot", text: "·" });
+
+    const statusBtn = headLeft.createEl("button", {
+      cls: `ca-status-trigger is-${thread.status}`,
+      text: statusToLabel(thread.status),
+      attr: {
+        type: "button",
+        title: thread.status === "resolved" ? "点击重新打开" : "点击标记已解决",
+      },
     });
-    for (const c of ALL_CATEGORIES) {
-      const opt = catSelect.createEl("option", { value: c, text: categoryToLabel(c) });
-      if (c === thread.category) opt.selected = true;
-    }
-    catSelect.addEventListener("change", () => {
-      void this.actions.onChangeCategory(thread, catSelect.value as ThreadCategory);
+    statusBtn.addEventListener("click", () => {
+      const next: ThreadStatus = thread.status === "resolved" ? "open" : "resolved";
+      void this.actions.onChangeStatus(thread, next);
     });
 
     const locText =
       thread.targetKind === "pdf" && thread.pdfAnchor
-        ? `PDF p.${thread.pdfAnchor.page}`
+        ? `p.${thread.pdfAnchor.page}`
         : `L${thread.startLine + 1}`;
-    head.createSpan({ cls: "ca-loc-tag", text: locText, attr: { title: `编号：${thread.id}` } });
-
-    const jumpBtn = head.createEl("button", {
-      cls: "ca-icon-link-btn",
-      attr: { type: "button", title: "跳转到原文行或 PDF 精确位置" },
+    const locBtn = headLeft.createEl("button", {
+      cls: "ca-loc-btn",
+      text: locText,
+      attr: { type: "button", title: `定位至原文（${thread.id}）` },
     });
-    const jumpIcon = jumpBtn.createSpan({ cls: "ca-btn-icon" });
-    setIcon(jumpIcon, "crosshair");
-    jumpBtn.createSpan({ text: "定位" });
-    jumpBtn.addEventListener("click", () => void this.actions.onJumpToThread(thread));
+    locBtn.addEventListener("click", () => void this.actions.onJumpToThread(thread));
 
+    const headRight = head.createDiv({ cls: "ca-item-head-actions" });
+
+    const popBtn = headRight.createEl("button", {
+      cls: "ca-icon-ghost ca-icon-xs",
+      attr: { type: "button", title: "在浮窗中展开对话" },
+    });
+    setIcon(popBtn, "maximize-2");
+    popBtn.addEventListener("click", () => this.actions.onOpenThreadPopover(thread));
+
+    const moreThreadBtn = headRight.createEl("button", {
+      cls: "ca-icon-ghost ca-icon-xs",
+      attr: { type: "button", title: "更多线程操作" },
+    });
+    setIcon(moreThreadBtn, "more-horizontal");
+    moreThreadBtn.addEventListener("click", (ev) => this.openThreadMoreMenu(ev, thread));
+
+    // Filepath subtitle in All-Vault tab
     if (this.activeTab === "inbox") {
       const sourceName =
         thread.targetKind === "pdf" && thread.pdfAnchor ? thread.pdfAnchor.pdfPath : thread.filePath;
       const shortFile = sourceName.split("/").pop()?.replace(/\.md$/i, "") ?? sourceName;
-      const pathRow = card.createDiv({ cls: "ca-card-filepath", text: shortFile });
-      pathRow.title = sourceName;
-      pathRow.addEventListener("click", () => void this.actions.onJumpToThread(thread));
+      const fileRow = item.createDiv({
+        cls: "ca-item-file",
+        text: thread.sourceTag ? `${shortFile} · ${thread.sourceTag}` : shortFile,
+        attr: { title: sourceName },
+      });
+      fileRow.addEventListener("click", () => void this.actions.onJumpToThread(thread));
+    } else if (thread.sourceTag) {
+      item.createDiv({ cls: "ca-item-file", text: thread.sourceTag });
     }
 
-    if (thread.sourceTag) {
-      card.createDiv({ cls: "ca-source-tag", text: `来源：${thread.sourceTag}` });
-    }
-
+    // 2. Quiet quote excerpt
     if (thread.quote) {
-      const quoteEl = card.createDiv({ cls: "ca-card-quote" });
+      const quoteEl = item.createDiv({ cls: "ca-item-quote" });
       quoteEl.setText(thread.quote);
       quoteEl.title = "点击定位原文";
       quoteEl.addEventListener("click", () => void this.actions.onJumpToThread(thread));
     }
 
     if (thread.imagePath) {
-      const imgWrap = card.createDiv({ cls: "ca-card-image" });
+      const imgWrap = item.createDiv({ cls: "ca-item-image" });
       void MarkdownRenderer.render(this.app, `![[${thread.imagePath}]]`, imgWrap, thread.filePath, this);
     }
 
-    // Replies list (with per-reply inline edit, delete & adopt-into-prose!)
-    const repliesBox = card.createDiv({ cls: "ca-replies" });
+    // 3. Frameless conversation stream
+    const repliesBox = item.createDiv({ cls: "ca-replies-flow" });
     thread.replies.forEach((reply, idx) => {
-      const isAgent = /agent|claude|codex|antigravity|gpt|gemini|deepseek/i.test(reply.author);
+      const isAgent = /agent|claude|codex|antigravity|gpt|gemini|deepseek|qwen|ollama/i.test(
+        reply.author
+      );
       const replyKey = `${thread.id}::${idx}`;
       const isEditing = this.editingReplyKey === replyKey;
 
-      const item = repliesBox.createDiv({ cls: `ca-reply-item ${isAgent ? "is-agent-msg" : ""}` });
-      const meta = item.createDiv({ cls: "ca-reply-meta" });
-      meta.createSpan({
-        cls: `ca-reply-author ${isAgent ? "is-agent" : ""}`,
-        text: reply.author,
+      const msgRow = repliesBox.createDiv({
+        cls: `ca-msg-row ${isAgent ? "is-agent" : "is-user"}`,
       });
+      const meta = msgRow.createDiv({ cls: "ca-msg-meta" });
+      meta.createSpan({ cls: "ca-msg-author", text: reply.author });
 
-      const metaRight = meta.createDiv({ cls: "ca-reply-meta-right" });
       if (reply.timestamp) {
-        const compactTime = reply.timestamp.slice(5);
-        metaRight.createSpan({ cls: "ca-reply-time", text: compactTime, attr: { title: reply.timestamp } });
+        meta.createSpan({
+          cls: "ca-msg-time",
+          text: reply.timestamp.slice(5),
+          attr: { title: reply.timestamp },
+        });
       }
 
-      // Hover micro-actions on each reply
-      const miniActs = metaRight.createDiv({ cls: "ca-reply-mini-actions" });
-
+      const miniActs = meta.createDiv({ cls: "ca-msg-hover-actions" });
       if (thread.targetKind === "markdown") {
         const adoptBtn = miniActs.createEl("button", {
-          cls: "ca-mini-btn ca-mini-adopt",
+          cls: "ca-mini-text-btn",
           text: "采纳",
-          attr: { type: "button", title: "将本条建议写回正文（替换选文或插入段落下方）" },
+          attr: { type: "button", title: "将本条建议写回正文" },
         });
         adoptBtn.addEventListener("click", () => this.actions.onAdoptReply(thread, reply.body));
       }
 
       const editBtn = miniActs.createEl("button", {
-        cls: "ca-mini-btn",
-        attr: { type: "button", title: "编辑本条回复" },
+        cls: "ca-mini-icon-btn",
+        attr: { type: "button", title: "编辑" },
       });
       setIcon(editBtn, "pencil");
       editBtn.addEventListener("click", () => {
@@ -566,98 +756,147 @@ export class CollabAnnotationsSidebarView extends ItemView {
         this.renderThreadList();
       });
 
-      const delReplyBtn = miniActs.createEl("button", {
-        cls: "ca-mini-btn ca-mini-danger",
-        attr: { type: "button", title: "删除本条回复" },
+      const delBtn = miniActs.createEl("button", {
+        cls: "ca-mini-icon-btn is-danger",
+        attr: { type: "button", title: "删除" },
       });
-      setIcon(delReplyBtn, "x");
-      delReplyBtn.addEventListener("click", () => this.actions.onDeleteReply(thread, idx));
+      setIcon(delBtn, "x");
+      delBtn.addEventListener("click", () => this.actions.onDeleteReply(thread, idx));
+
+      // Collapsible in-memory reasoning & tool trace for AI replies
+      const trace = this.actions.getReplyTrace(thread.id, idx);
+      if (trace && (trace.reasoning || trace.toolSteps.length > 0)) {
+        const expanded = this.expandedTraceKeys.has(replyKey);
+        this.renderSavedTrace(msgRow, trace, expanded, () => {
+          if (this.expandedTraceKeys.has(replyKey)) this.expandedTraceKeys.delete(replyKey);
+          else this.expandedTraceKeys.add(replyKey);
+          this.renderThreadList();
+        });
+      }
 
       if (isEditing) {
-        const editBox = item.createDiv({ cls: "ca-reply-edit-box" });
+        const editBox = msgRow.createDiv({ cls: "ca-edit-box" });
         const ta = editBox.createEl("textarea", {
-          cls: "ca-reply-input",
+          cls: "ca-composer-input",
           attr: { rows: "3" },
         });
         ta.value = reply.body;
-        const editBtns = editBox.createDiv({ cls: "ca-reply-edit-actions" });
-        const saveEditBtn = editBtns.createEl("button", {
-          cls: "ca-btn ca-btn-primary",
+        const editRow = editBox.createDiv({ cls: "ca-edit-actions" });
+        const saveBtn = editRow.createEl("button", {
+          cls: "ca-ghost-btn is-accent",
           text: "保存",
           attr: { type: "button" },
         });
-        const cancelEditBtn = editBtns.createEl("button", {
-          cls: "ca-btn",
+        const cancelBtn = editRow.createEl("button", {
+          cls: "ca-ghost-btn",
           text: "取消",
           attr: { type: "button" },
         });
-
-        const commitEdit = async () => {
+        const commit = async () => {
           const val = ta.value.trim();
           if (!val) return;
-          saveEditBtn.disabled = true;
           this.editingReplyKey = null;
           await this.actions.onEditReply(thread, idx, val);
         };
-        saveEditBtn.addEventListener("click", () => void commitEdit());
-        cancelEditBtn.addEventListener("click", () => {
+        saveBtn.addEventListener("click", () => void commit());
+        cancelBtn.addEventListener("click", () => {
           this.editingReplyKey = null;
           this.renderThreadList();
         });
         ta.addEventListener("keydown", (ev) => {
           if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") {
             ev.preventDefault();
-            void commitEdit();
+            void commit();
           } else if (ev.key === "Escape") {
             this.editingReplyKey = null;
             this.renderThreadList();
           }
         });
-        window.setTimeout(() => ta.focus(), 20);
+        window.setTimeout(() => ta.focus(), 16);
       } else {
-        const bodyEl = item.createDiv({ cls: "ca-reply-body" });
+        const bodyEl = msgRow.createDiv({ cls: "ca-msg-body" });
         void MarkdownRenderer.render(this.app, reply.body, bodyEl, thread.filePath, this);
       }
     });
 
-    // Reply composer + multi-profile selector
-    const composer = card.createDiv({ cls: "ca-composer" });
-    const textarea = composer.createEl("textarea", {
-      cls: "ca-reply-input",
-      attr: {
-        rows: "2",
-        placeholder: `回复（Ctrl+Enter 发送）…`,
-      },
+    // 4. Dedicated live-streaming slot (updated independently without re-rendering whole list!)
+    const liveSlot = item.createDiv({
+      cls: "ca-card-live-slot",
+      attr: { "data-live-thread-id": thread.id },
     });
+    this.renderLiveSlotContent(liveSlot, thread);
 
+    // 5. Sleek single-pill chat composer (Enter sends, Shift+Enter newline)
     const settings = this.actions.getSettings();
     const profiles = settings.apiProfiles ?? [];
+    const selectedProfileId =
+      this.selectedProfileByThread.get(thread.id) ??
+      resolveActiveProfile(settings)?.id;
 
-    let selectedProfileId =
-      this.selectedProfileByThread.get(thread.id) ?? settings.activeProfileId ?? profiles[0]?.id;
-    if (profiles.length > 1) {
-      const profileRow = composer.createDiv({ cls: "ca-profile-row" });
-      const sel = profileRow.createEl("select", {
-        cls: "ca-profile-select",
-        attr: { title: "选择本次调用的内置模型预设" },
-      });
-      for (const p of profiles) {
-        const opt = sel.createEl("option", { value: p.id, text: `模型：${p.name}` });
-        if (p.id === selectedProfileId) opt.selected = true;
-      }
-      sel.addEventListener("change", () => {
-        selectedProfileId = sel.value;
-        this.selectedProfileByThread.set(thread.id, sel.value);
-      });
-    }
-
-    const btnRow = composer.createDiv({ cls: "ca-card-actions" });
-
-    const sendBtn = btnRow.createEl("button", {
-      cls: "ca-btn ca-btn-primary",
-      text: "回复",
-      attr: { type: "button", title: `以「${settings.authorName || "我"}」身份写入回复` },
+    const composer = item.createDiv({ cls: "ca-composer-pill" });
+    const textarea = composer.createEl("textarea", {
+      cls: "ca-composer-input",
+      attr: {
+        rows: "1",
+        placeholder: settings.autoInstantReply
+          ? "追问或回复…（Enter 发送）"
+          : "回复…（Enter 发送，@AI 唤起回复）",
+      },
     });
+    textarea.addEventListener("input", () => {
+      textarea.style.height = "auto";
+      textarea.style.height = `${Math.min(108, Math.max(28, textarea.scrollHeight))}px`;
+    });
+
+    const composerBar = composer.createDiv({ cls: "ca-composer-bar" });
+    const barLeft = composerBar.createDiv({ cls: "ca-composer-bar-left" });
+
+    // Quiet model trigger (opens native Menu, zero <select>)
+    const activeProf = resolveActiveProfile(settings, selectedProfileId);
+    const modelBtn = barLeft.createEl("button", {
+      cls: "ca-composer-model-btn",
+      attr: { type: "button", title: "选择模型预设" },
+    });
+    modelBtn.createSpan({
+      text: activeProf
+        ? activeProf.name.length > 12
+          ? `${activeProf.name.slice(0, 12)}…`
+          : activeProf.name
+        : "配置模型",
+    });
+    const chev = modelBtn.createSpan({ cls: "ca-pop-chev" });
+    setIcon(chev, "chevron-down");
+    modelBtn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this.openProfilePickerMenu(ev, thread);
+    });
+
+    const barRight = composerBar.createDiv({ cls: "ca-composer-bar-right" });
+
+    // Manual trigger / retry AI icon button
+    const askAiBtn = barRight.createEl("button", {
+      cls: "ca-icon-ghost ca-icon-xs",
+      attr: {
+        type: "button",
+        title: profiles.length > 0 ? "立即让 AI 回复此线程" : "配置模型预设",
+      },
+    });
+    setIcon(askAiBtn, "sparkles");
+    askAiBtn.addEventListener("click", () => {
+      if (profiles.length === 0) {
+        this.actions.onOpenSettings();
+        return;
+      }
+      const chosen = this.selectedProfileByThread.get(thread.id) ?? activeProf?.id;
+      void this.actions.onTriggerAgentReply(thread, { profileId: chosen });
+    });
+
+    const sendBtn = barRight.createEl("button", {
+      cls: "ca-send-mini-btn",
+      attr: { type: "button", title: "发送（Enter）" },
+    });
+    setIcon(sendBtn, "arrow-up");
 
     const submitReply = async () => {
       const text = textarea.value.trim();
@@ -667,11 +906,13 @@ export class CollabAnnotationsSidebarView extends ItemView {
       }
       sendBtn.disabled = true;
       try {
-        const curAuthor = (settings.authorName || "我").trim();
-        const nextStatus: ThreadStatus =
-          thread.status === "replied" && curAuthor === thread.creator ? "open" : "replied";
-        await this.actions.onReplyThread(thread, text, nextStatus);
+        const chosen = this.selectedProfileByThread.get(thread.id) ?? activeProf?.id;
         textarea.value = "";
+        textarea.style.height = "28px";
+        await this.actions.onReplyThread(thread, text, {
+          triggerAgent: this.actions.getSettings().autoInstantReply,
+          profileId: chosen,
+        });
       } finally {
         sendBtn.disabled = false;
       }
@@ -679,57 +920,245 @@ export class CollabAnnotationsSidebarView extends ItemView {
 
     sendBtn.addEventListener("click", () => void submitReply());
     textarea.addEventListener("keydown", (ev) => {
-      if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") {
+      if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
         ev.preventDefault();
         void submitReply();
       }
     });
+  }
 
-    const isBusy = this.busyAgentThreads.has(thread.id);
-    const agentBtn = btnRow.createEl("button", {
-      cls: "ca-btn ca-btn-agent",
-      text: isBusy ? "思考中…" : "Agent",
-      attr: {
-        type: "button",
-        title:
-          profiles.length === 0
-            ? "未配置内置模型预设，点击前往设置或使用顶部「发Agent」"
-            : "调用选中的内置模型预设生成并原位写入回复",
-      },
-    });
-    agentBtn.disabled = isBusy;
-    agentBtn.addEventListener("click", () => {
-      if (profiles.length === 0) {
-        new Notice("尚未配置内置模型预设，已打开设置；也可直接点击顶部「发Agent」交给外部 Agent。");
-        this.actions.onOpenSettings();
-        return;
+  private renderSavedTrace(
+    parent: HTMLElement,
+    trace: SavedReplyTrace,
+    expanded: boolean,
+    onToggle: () => void
+  ): void {
+    const parts: string[] = [];
+    if (trace.toolSteps.length > 0) parts.push(`检索 ${trace.toolSteps.length} 次`);
+    if (trace.durationSec > 0) parts.push(`思考 ${trace.durationSec.toFixed(1)}s`);
+    const label = parts.join(" · ") || "思考过程";
+
+    const wrap = parent.createDiv({ cls: "ca-trace-wrap" });
+    const btn = wrap.createEl("button", { cls: "ca-trace-toggle", attr: { type: "button" } });
+    const ic = btn.createSpan({ cls: "ca-trace-chev" });
+    setIcon(ic, expanded ? "chevron-down" : "chevron-right");
+    btn.createSpan({ text: label });
+    btn.addEventListener("click", onToggle);
+
+    if (expanded) {
+      const detail = wrap.createDiv({ cls: "ca-trace-detail" });
+      for (const step of trace.toolSteps) {
+        const row = detail.createDiv({ cls: "ca-tool-step-row is-done" });
+        const sIc = row.createSpan({ cls: "ca-tool-step-icon" });
+        setIcon(sIc, getToolStepIcon(step.tool));
+        row.createSpan({ cls: "ca-tool-step-text", text: formatToolStepLabel(step) });
+        if (step.summary) row.createSpan({ cls: "ca-tool-step-meta", text: step.summary });
       }
-      void this.actions.onTriggerAgentReply(thread, selectedProfileId);
+      if (trace.reasoning.trim()) {
+        detail.createDiv({ cls: "ca-reasoning-text", text: trace.reasoning.trim() });
+      }
+    }
+  }
+
+  private updateLiveStreamSlot(threadId: string): void {
+    const now = Date.now();
+    const last = this.lastStreamRenderByThread.get(threadId) ?? 0;
+    const live = this.actions.getLiveStream(threadId);
+    if (live && (live.status === "thinking" || live.status === "streaming") && now - last < 70) {
+      return;
+    }
+    this.lastStreamRenderByThread.set(threadId, now);
+
+    const slot = this.contentEl.querySelector(
+      `.ca-card-live-slot[data-live-thread-id="${threadId}"]`
+    ) as HTMLElement | null;
+    if (!slot) return;
+    const thread = this.actions.getIndexManager().findThreadById(threadId);
+    if (!thread) return;
+    this.renderLiveSlotContent(slot, thread);
+  }
+
+  private renderLiveSlotContent(slot: HTMLElement, thread: AnnotationThread): void {
+    const live = this.actions.getLiveStream(thread.id);
+    slot.empty();
+    if (!live) return;
+
+    const box = slot.createDiv({ cls: `ca-msg-row is-agent is-live is-state-${live.status}` });
+    const meta = box.createDiv({ cls: "ca-msg-meta" });
+    const left = meta.createDiv({ cls: "ca-live-meta-left" });
+    if (live.status === "thinking" || live.status === "streaming") {
+      left.createSpan({ cls: "ca-pulse-dot" });
+    }
+    left.createSpan({ cls: "ca-msg-author", text: live.profileName || "Agent" });
+
+    const sec = live.durationSec ? `${live.durationSec.toFixed(1)}s` : "";
+    const statusTxt =
+      live.status === "thinking"
+        ? `思考中 ${sec}`
+        : live.status === "streaming"
+          ? `生成中 ${sec}`
+          : live.status === "error"
+            ? "请求失败"
+            : live.status === "aborted"
+              ? "已中止"
+              : "";
+    if (statusTxt) left.createSpan({ cls: "ca-msg-time", text: statusTxt });
+
+    if (live.status === "thinking" || live.status === "streaming") {
+      const stopBtn = meta.createEl("button", {
+        cls: "ca-mini-text-btn",
+        text: "停止",
+        attr: { type: "button" },
+      });
+      stopBtn.addEventListener("click", () => live.abort());
+    }
+
+    if (live.toolSteps.length > 0) {
+      const list = box.createDiv({ cls: "ca-tool-steps-list" });
+      for (const step of live.toolSteps) {
+        const row = list.createDiv({ cls: `ca-tool-step-row is-${step.status}` });
+        const ic = row.createSpan({ cls: "ca-tool-step-icon" });
+        setIcon(ic, step.status === "running" ? "loader" : getToolStepIcon(step.tool));
+        row.createSpan({ cls: "ca-tool-step-text", text: formatToolStepLabel(step) });
+        if (step.summary) row.createSpan({ cls: "ca-tool-step-meta", text: step.summary });
+      }
+    }
+
+    if (live.reasoning.trim()) {
+      const autoExp = live.status === "thinking" && !live.content.trim();
+      const expanded = this.liveReasoningExpanded.get(thread.id) ?? autoExp;
+      const rWrap = box.createDiv({ cls: "ca-trace-wrap" });
+      const rBtn = rWrap.createEl("button", { cls: "ca-trace-toggle", attr: { type: "button" } });
+      const rIc = rBtn.createSpan({ cls: "ca-trace-chev" });
+      setIcon(rIc, expanded ? "chevron-down" : "chevron-right");
+      rBtn.createSpan({
+        text: live.status === "thinking" ? "思考过程" : `思考过程（${live.reasoning.length} 字）`,
+      });
+      rBtn.addEventListener("click", () => {
+        this.liveReasoningExpanded.set(thread.id, !expanded);
+        this.renderLiveSlotContent(slot, thread);
+      });
+      if (expanded) {
+        rWrap.createDiv({ cls: "ca-reasoning-text", text: live.reasoning.trim() });
+      }
+    }
+
+    if (live.content.trim()) {
+      const bodyEl = box.createDiv({ cls: "ca-msg-body ca-streaming-body" });
+      void MarkdownRenderer.render(this.app, live.content, bodyEl, thread.filePath, this);
+    }
+
+    if (live.status === "error" && live.error) {
+      const errBox = box.createDiv({ cls: "ca-stream-error" });
+      errBox.createDiv({ cls: "ca-stream-error-msg", text: live.error });
+      const errActs = errBox.createDiv({ cls: "ca-stream-error-actions" });
+      const retryBtn = errActs.createEl("button", {
+        cls: "ca-mini-text-btn",
+        text: "重试",
+        attr: { type: "button" },
+      });
+      retryBtn.addEventListener("click", () => {
+        const chosen = this.selectedProfileByThread.get(thread.id);
+        void this.actions.onTriggerAgentReply(thread, { profileId: chosen });
+      });
+      const cfgBtn = errActs.createEl("button", {
+        cls: "ca-mini-text-btn",
+        text: "检查设置",
+        attr: { type: "button" },
+      });
+      cfgBtn.addEventListener("click", () => this.actions.onOpenSettings());
+    }
+  }
+
+  private openProfilePickerMenu(ev: MouseEvent, thread: AnnotationThread): void {
+    const settings = this.actions.getSettings();
+    const profiles = settings.apiProfiles ?? [];
+    if (profiles.length === 0) {
+      this.actions.onOpenSettings();
+      return;
+    }
+    const currentId =
+      this.selectedProfileByThread.get(thread.id) ?? resolveActiveProfile(settings)?.id;
+
+    const menu = new Menu();
+    for (const p of profiles) {
+      menu.addItem((item) => {
+        item
+          .setTitle(`${p.name} · ${p.mode === "local-cli" ? "CLI" : "API"}`)
+          .setChecked(p.id === currentId)
+          .onClick(() => {
+            this.selectedProfileByThread.set(thread.id, p.id);
+            this.renderThreadList();
+          });
+      });
+    }
+    menu.addSeparator();
+    menu.addItem((item) => {
+      item
+        .setTitle("管理模型预设…")
+        .setIcon("settings")
+        .onClick(() => this.actions.onOpenSettings());
+    });
+    menu.showAtMouseEvent(ev);
+  }
+
+  private openThreadMoreMenu(ev: MouseEvent, thread: AnnotationThread): void {
+    const menu = new Menu();
+    const settings = this.actions.getSettings();
+    const hasCli = settings.apiProfiles.some((p) => p.mode === "local-cli");
+
+    menu.addItem((item) => {
+      item
+        .setTitle("定位至原文位置")
+        .setIcon("crosshair")
+        .onClick(() => void this.actions.onJumpToThread(thread));
     });
 
-    const toggleResolveBtn = btnRow.createEl("button", {
-      cls: "ca-btn",
-      text: thread.status === "resolved" ? "重开" : "解决",
-      attr: {
-        type: "button",
-        title:
-          thread.status === "resolved"
-            ? "重新打开并放回待办列表"
-            : "标记为已解决（原位保留折叠 Callout）",
-      },
-    });
-    toggleResolveBtn.addEventListener("click", () => {
-      const next: ThreadStatus = thread.status === "resolved" ? "open" : "resolved";
-      void this.actions.onChangeStatus(thread, next);
+    menu.addItem((item) => {
+      item
+        .setTitle("在浮窗中继续对话")
+        .setIcon("maximize-2")
+        .onClick(() => this.actions.onOpenThreadPopover(thread));
     });
 
-    const delBtn = btnRow.createEl("button", {
-      cls: "ca-btn ca-btn-icon-only ca-btn-danger",
-      attr: { type: "button", title: "彻底删除此批注线程" },
+    menu.addSeparator();
+    menu.addItem((item) => {
+      item
+        .setTitle("调用内置 AI 回复")
+        .setIcon("sparkles")
+        .onClick(() => {
+          const chosen = this.selectedProfileByThread.get(thread.id);
+          void this.actions.onTriggerAgentReply(thread, { profileId: chosen });
+        });
     });
-    setIcon(delBtn, "trash-2");
-    delBtn.addEventListener("click", () => {
-      this.actions.onDeleteThread(thread);
+
+    if (hasCli) {
+      menu.addItem((item) => {
+        item
+          .setTitle("升级至本地 CLI 深度分析")
+          .setIcon("terminal")
+          .onClick(() => void this.actions.onEscalateToCli(thread));
+      });
+    }
+
+    menu.addSeparator();
+    menu.addItem((item) => {
+      item
+        .setTitle(thread.status === "resolved" ? "重新打开线程" : "标记为已解决")
+        .setIcon(thread.status === "resolved" ? "rotate-ccw" : "check")
+        .onClick(() => {
+          const next: ThreadStatus = thread.status === "resolved" ? "open" : "resolved";
+          void this.actions.onChangeStatus(thread, next);
+        });
     });
+
+    menu.addItem((item) => {
+      item
+        .setTitle("删除此批注线程")
+        .setIcon("trash-2")
+        .onClick(() => this.actions.onDeleteThread(thread));
+    });
+
+    menu.showAtMouseEvent(ev);
   }
 }

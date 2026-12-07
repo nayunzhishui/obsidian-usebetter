@@ -1,8 +1,8 @@
-> **作者**: Antigravity | **时间**: 2026-12-06 | **来源**: Google DeepMind Agent
+> **作者**: Antigravity | **时间**: 2026-12-07 | **来源**: Google DeepMind Agent
 
 # obsidian-usebetter
 
-面向学术研究、文献精读、综述写作与人机协作的 Obsidian 插件套件（Monorepo），整合 **协作批注与 Agent 回复**、**类 Zotero 全能文献管理与沉浸阅读**、**多维向量图谱与综述写作取证台** 三大插件，全部支持自由配置自定义 API（OpenAI / DeepSeek / Gemini / Claude / Ollama / 本地 CLI）且零供应商绑定。
+面向学术研究、文献精读、综述写作与人机即时协作的 Obsidian 插件套件（Monorepo），整合 **协作批注与即时伴聊**、**类 Zotero 全能文献管理与沉浸阅读**、**多维向量图谱与综述写作取证台** 三大插件，全部支持自由配置自定义 API（DeepSeek / Gemini / OpenAI / 通义千问 / Ollama / 本地 CLI）且零供应商绑定。
 
 ---
 
@@ -10,16 +10,16 @@
 
 ```mermaid
 flowchart LR
-  SL["scholar-library\n全能文献管理与沉浸阅读"] -->|"划词译文 / 摘要 / AI拆解\n直连写入原位批注"| CA["collab-annotations v2\n协作批注与智能体回复"]
+  SL["scholar-library v1.1\n全能文献管理与沉浸阅读"] -->|"划词译文 / 摘要 / AI拆解\n带选区坐标唤醒就地批注浮窗"| CA["collab-annotations v2.1\n协作批注与即时伴聊"]
   CA -->|"共享多模型 API 预设\n(OpenAI 兼容 / 本地 CLI)"| SL
-  SL -->|"生成标准论文精读证据卡\nAPA 7 / GB/T 7714 引文"| PF["pf-vector-atlas\n多维向量图谱与综述写作取证台"]
-  CA -->|"原位折叠 Callout +\n待办索引协议"| AG["外部 Agent / 人类协作者\n(Antigravity · Claude Code · Codex)"]
+  SL -->|"生成标准论文精读证据卡\nAPA 7 / GB/T 7714 引文"| PF["pf-vector-atlas v4.2\n多维向量图谱与综述写作取证台"]
+  CA -->|"SSE 流式伴聊 + 自主查库/联网\n+ 原位折叠 Callout 落盘"| AG["内置流式代理 / 外部 Agent\n(DeepSeek · Gemini · Claude Code · Codex)"]
 ```
 
 | 插件目录 | 插件 ID | 版本 | 核心定位 |
 | :--- | :--- | :--- | :--- |
-| [plugins/collab-annotations](plugins/collab-annotations) | `collab-annotations` | `2.0.0` | **协作批注与智能体回复**：Markdown（阅读/编辑视图）、PDF（划词 + 框选裁切截图）及外部译文面板统一原位折叠 Callout 批注；分类多色标记、悬停预览气泡、单条编辑/删除、一键采纳写回正文、汇总导出、多模型 API 预设共享中心 |
-| [plugins/scholar-library](plugins/scholar-library) | `scholar-library` | `1.0.0` | **全能文献管理与沉浸阅读**：类 Zotero 三栏管理台（收藏夹树、可定制多维文献表格、彩色期刊分区与 IF、阅读进度条与统计看板）；DOI/arXiv/PMID/BibTeX/RIS/知网 `.enw`/本地 PDF/Zotero 7 Local API 多源入库；三层期刊分区（离线表 + EasyScholar + OpenAlex）；划词与整页双语翻译、AI 实证拆解、OpenAlex 引文网络、APA 7 / GB/T 7714 / IEEE 参考文献生成 |
+| [plugins/collab-annotations](plugins/collab-annotations) | `collab-annotations` | `2.1.0` | **协作批注与即时伴聊**：Linear × Notion 极简编辑风界面；划词/PDF框选/译文划词直接弹出**就地流式对话浮窗**，支持 `即时伴聊`/`静默批注` 一键切换、`SSE` 实时流式输出与可折叠思考过程、自主 Tool Calling 检索全库（`search_vault` / `read_note`）与联网检索（OpenAlex/Wikipedia/DuckDuckGo 或可选 Tavily/博查）、单线程升级至本地 CLI、干净结论原位 Callout 落盘（思考链不污染笔记） |
+| [plugins/scholar-library](plugins/scholar-library) | `scholar-library` | `1.1.0` | **全能文献管理与沉浸阅读**：极简编辑风类 Zotero 三栏管理台（收拢单行顶栏、原生菜单、克制低饱和分区徽章与无框双语伴读流）；DOI/arXiv/PMID/BibTeX/RIS/知网 `.enw`/本地 PDF/Zotero 7 Local API 多源入库；三层期刊分区与 IF；划词与整页双语对照翻译，译文/摘要划词带精确坐标直连 `collab-annotations` 就地流式浮窗 |
 | [plugins/pf-vector-atlas](plugins/pf-vector-atlas) | `pf-vector-atlas` | `4.2.0` | **多维向量图谱与综述写作取证台**：跨课题可配置 2D/3D 双层去偏谱嵌入图谱、理论关系看板、综述写作取证工作台（快捷键 `W`）、APA 7 题录核对与方法学验证脚本 |
 
 ---
@@ -50,8 +50,8 @@ cd obsidian-usebetter
 
 ## 自由配置自定义 API（一次配置，多插件共享）
 
-1. 打开 Obsidian 设置 → **协作批注与智能体回复** → **多模型 API 预设中心**；
-2. 点击「+ 添加 OpenAI 兼容 API」或「+ 添加本地 CLI」，支持任意兼容 `/v1/chat/completions` 的云端或本地服务（OpenAI、DeepSeek、Gemini、Claude、OpenRouter、Ollama 等）以及本地 `claude` / `codex` CLI；
+1. 打开 Obsidian 设置 → **协作批注与即时伴聊** → **多模型预设中心**；
+2. 点击顶部一键预设模板（`+ DeepSeek` / `+ Gemini Flash` / `+ 通义千问` / `+ Ollama 本地` / `+ 自定义 API` / `+ 本地 CLI`）并填入 API Key，支持任意兼容 `/v1/chat/completions` 的云端或本地流式服务及本地 `claude` / `codex` CLI；
 3. 开启 `scholar-library` 中的「优先共享协作批注插件模型预设」（默认开启），文献划词翻译、整页双语对照与 AI 实证拆解会自动复用同一套模型列表，无需重复填写 API Key。
 
 ---
@@ -59,14 +59,14 @@ cd obsidian-usebetter
 ## 本地构建与自动化测试
 
 ```bash
-# 1. 构建并测试协作批注插件 v2
+# 1. 构建并测试协作批注与即时伴聊插件 v2.1
 cd plugins/collab-annotations
 npm install
 npm run typecheck
 npm run build
 npm test
 
-# 2. 构建并测试文献管理与阅读插件
+# 2. 构建并测试文献管理与阅读插件 v1.1
 cd ../scholar-library
 npm install
 npm run typecheck

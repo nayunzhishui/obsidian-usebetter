@@ -151,4 +151,49 @@ assert.equal(parsedExt.length, 1);
 assert.equal(parsedExt[0].sourceTag, "PDF 双语译文 · p.26");
 assert.equal(parsedExt[0].category, "evidence");
 
-console.log("ALL 7 COLLAB-ANNOTATIONS V2 TESTS PASSED!");
+// 8. v2.1 Sanitization of LaTeX delimiters + clean single-line reference tail roundtrip
+const sanitized = parser.sanitizeReplyMarkdown(
+  "证明过程如下：\n\\[A^\\top A x = A^\\top b\\]\n其中 \\(x \\in \\mathbb{R}^n\\)。"
+);
+assert.ok(!sanitized.includes("\\[") && !sanitized.includes("\\("));
+assert.ok(sanitized.includes("$$\nA^\\top A x = A^\\top b\n$$") || sanitized.includes("$$"));
+assert.ok(sanitized.includes("$x \\in \\mathbb{R}^n$"));
+
+const withSourceTail = `${sanitized}\n\n*参考来源：[[线02 向量点积]] · [OpenAlex](https://openalex.org/W123)*`;
+const repliedWithSrc = parser.appendReplyToThread(
+  extPdf.content,
+  "线性代数 斯特朗 批注.md",
+  "ca-ext01",
+  "Agent",
+  withSourceTail,
+  "replied",
+  "2026-12-07 10:30"
+);
+assert.equal(repliedWithSrc.updated, true);
+const reparsedSrc = parser.parseThreadsFromMarkdown(repliedWithSrc.content, "线性代数 斯特朗 批注.md");
+assert.equal(reparsedSrc[0].replies.length, 2);
+assert.ok(reparsedSrc[0].replies[1].body.includes("*参考来源：[[线02 向量点积]]"));
+
+// 9. v2.1 Bilingual Vault Search tokenizer (vault-web-tools.ts)
+const builtTools = await esbuild.build({
+  entryPoints: [path.join(projectDir, "src", "vault-web-tools.ts")],
+  bundle: true,
+  write: false,
+  format: "cjs",
+  platform: "node",
+  target: "es2022",
+  external: ["obsidian"],
+});
+const toolsMod = { exports: {} };
+const toolsRequire = (id) => (id === "obsidian" ? {} : require(id));
+new Function("exports", "require", "module", builtTools.outputFiles[0].text)(
+  toolsMod.exports,
+  toolsRequire,
+  toolsMod
+);
+const tokens = toolsMod.exports.tokenizeSearchQuery("Gram-Schmidt 正交投影与 QR 分解");
+assert.ok(tokens.includes("gram-schmidt") || tokens.includes("gram"));
+assert.ok(tokens.includes("正交"));
+assert.ok(tokens.includes("投影"));
+
+console.log("ALL 9 COLLAB-ANNOTATIONS V2.1 TESTS PASSED!");

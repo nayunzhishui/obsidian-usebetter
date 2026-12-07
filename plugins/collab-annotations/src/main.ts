@@ -1,11 +1,11 @@
-// Author: Antigravity | Date: 2026-12-06 | Tool created by Antigravity
+// Author: Antigravity | Date: 2026-12-07 | Tool created by Antigravity
 
 import { Notice, Plugin, TFile, WorkspaceLeaf } from "obsidian";
 import {
   buildExternalAgentPrompt,
   executePromptWithProfile,
   resolveActiveProfile,
-  runBuiltinAgentReply,
+  streamBuiltinAgentReply,
 } from "./agent-runner";
 import { AnnotationIndexManager } from "./index-manager";
 import {
@@ -21,7 +21,6 @@ import {
   AdoptReplyModal,
   ConfirmDeleteModal,
   ExportAnnotationsModal,
-  NewAnnotationModal,
 } from "./modals";
 import {
   adoptReplyIntoContent,
@@ -43,6 +42,7 @@ import {
   PdfAnnotationController,
   PendingPdfSelection,
 } from "./pdf-bridge";
+import { AnchoredChatPopover, PopoverAnchorRect, PopoverHost } from "./popover-chat";
 import { CollabAnnotationsSettingTab } from "./settings-tab";
 import {
   COLLAB_ANNOTATIONS_VIEW_TYPE,
@@ -55,27 +55,38 @@ import {
   CollabAnnotationsSettings,
   DEFAULT_SETTINGS,
   ExternalAnnotationRequest,
+  LiveStreamState,
+  SavedReplyTrace,
   ThreadCategory,
   ThreadStatus,
 } from "./types";
+
+const MAX_SAVED_TRACES = 200;
 
 export default class CollabAnnotationsPlugin extends Plugin {
   settings: CollabAnnotationsSettings = { ...DEFAULT_SETTINGS };
   indexManager!: AnnotationIndexManager;
   api!: CollabAnnotationsPublicApi;
+
   private mdController!: MarkdownSelectionController;
   private pdfController!: PdfAnnotationController;
   private attachedDocs: Set<Document> = new Set();
   private statusBarItem: HTMLElement | null = null;
+
+  // Real-time streaming session & in-memory reasoning/tool trace cache (never pollutes .md files)
+  private liveStreams: Map<string, LiveStreamState> = new Map();
+  private replyTraces: Map<string, SavedReplyTrace> = new Map();
+  private streamListeners: Set<(threadId: string) => void> = new Set();
+  private activePopover: AnchoredChatPopover | null = null;
 
   async onload(): Promise<void> {
     await this.loadSettings();
 
     this.indexManager = new AnnotationIndexManager(this.app, () => this.settings);
 
-    // Expose clean public cross-plugin API for scholar-library & other plugins
+    // Expose backward-compatible cross-plugin public API for scholar-library & other plugins
     this.api = {
-      version: "2.0.0",
+      version: "2.1.0",
       getApiProfiles: () => this.settings.apiProfiles.map((p) => ({ ...p })),
       getActiveApiProfile: () => {
         const p = resolveActiveProfile(this.settings);
@@ -101,17 +112,24 @@ export default class CollabAnnotationsPlugin extends Plugin {
         new CollabAnnotationsSidebarView(leaf, {
           getSettings: () => this.settings,
           getIndexManager: () => this.indexManager,
+          getLiveStream: (threadId) => this.liveStreams.get(threadId),
+          getReplyTrace: (threadId, replyIndex) =>
+            this.replyTraces.get(`${threadId}::${replyIndex}`),
+          onStreamChange: (listener) => this.onStreamChange(listener),
+          onToggleInstantMode: (next) => this.setAutoInstantReply(next),
           isPdfBoxMode: () => this.pdfController.isBoxSelectMode(),
           onTogglePdfBoxMode: () => this.togglePdfBoxMode(),
           onSyncInboxNow: () => this.rebuildAndSyncInbox(),
           onOpenExportModal: (cur) => this.openExportModal(cur),
           onJumpToThread: (thread) => this.jumpToThread(thread),
-          onReplyThread: (thread, text, nextStatus) => this.replyToThread(thread, text, nextStatus),
+          onOpenThreadPopover: (thread) => this.openThreadPopover(thread.id),
+          onReplyThread: (thread, text, opts) => this.handleUserFollowUp(thread, text, opts),
           onEditReply: (thread, replyIdx, newBody) => this.editReply(thread, replyIdx, newBody),
           onDeleteReply: (thread, replyIdx) => this.confirmDeleteReply(thread, replyIdx),
           onAdoptReply: (thread, replyBody) => this.openAdoptReplyModal(thread, replyBody),
-          onTriggerAgentReply: (thread, profileId) =>
-            this.triggerBuiltinAgentReply(thread, profileId),
+          onTriggerAgentReply: (thread, opts) =>
+            this.triggerBuiltinAgentReply(thread, opts?.profileId, undefined, opts?.allowWebTool),
+          onEscalateToCli: (thread) => this.escalateThreadToCli(thread),
           onChangeStatus: (thread, nextStatus) => this.changeThreadStatus(thread, nextStatus),
           onChangeCategory: (thread, nextCategory) => this.changeThreadCategory(thread, nextCategory),
           onDeleteThread: (thread) => this.confirmDeleteThread(thread),
@@ -125,6 +143,7 @@ export default class CollabAnnotationsPlugin extends Plugin {
       findThreadById: (id) => this.indexManager.findThreadById(id),
       onTriggerNewAnnotation: (sel) => void this.openNewMarkdownAnnotationFlow(sel),
       onOpenThreadInSidebar: (filePath, threadId) => void this.revealAndFocusThread(filePath, threadId),
+      onOpenThreadInPopover: (threadId, rect, doc) => this.openThreadPopover(threadId, rect, doc),
       onQuickAgentReply: (filePath, threadId) => void this.triggerAgentReplyById(filePath, threadId),
       onQuickToggleResolve: (filePath, threadId) => void this.toggleResolveById(filePath, threadId),
     });
@@ -156,6 +175,7 @@ export default class CollabAnnotationsPlugin extends Plugin {
         findThreadById: (id) => this.indexManager.findThreadById(id),
         onTriggerNewAnnotation: (sel) => void this.openNewMarkdownAnnotationFlow(sel),
         onOpenThreadInSidebar: (filePath, threadId) => void this.revealAndFocusThread(filePath, threadId),
+        onOpenThreadInPopover: (threadId, rect, doc) => this.openThreadPopover(threadId, rect, doc),
         onQuickAgentReply: (filePath, threadId) => void this.triggerAgentReplyById(filePath, threadId),
         onQuickToggleResolve: (filePath, threadId) => void this.toggleResolveById(filePath, threadId),
       });
@@ -174,8 +194,18 @@ export default class CollabAnnotationsPlugin extends Plugin {
     // 6. Commands
     this.addCommand({
       id: "add-annotation-from-selection",
-      name: "为当前选中文字添加原位协作批注（Markdown / PDF）",
+      name: "为当前选中文字发起即时批注对话（Markdown / PDF）",
       callback: () => void this.triggerAnnotationFromCurrentSelection(),
+    });
+
+    this.addCommand({
+      id: "toggle-instant-reply-mode",
+      name: "切换即时伴聊 / 静默批注模式",
+      callback: async () => {
+        const next = !this.settings.autoInstantReply;
+        await this.setAutoInstantReply(next);
+        new Notice(next ? "已开启即时伴聊：划词批注后自动流式回复。" : "已切为静默批注：仅手动触发或输入 @AI 时回复。");
+      },
     });
 
     this.addCommand({
@@ -242,12 +272,13 @@ export default class CollabAnnotationsPlugin extends Plugin {
               const toPos = editor.getCursor("to");
               const fromPos = editor.getCursor("from");
               const targetLine = toPos.ch === 0 && toPos.line > fromPos.line ? toPos.line - 1 : toPos.line;
+              const anchorRect = this.captureDomSelectionRect();
               void this.openNewMarkdownAnnotationFlow({
                 file,
                 quote: selected,
                 mode: "source",
                 knownLine: targetLine,
-                anchorRect: { left: 100, top: 100, right: 160, bottom: 120 },
+                anchorRect: anchorRect ?? { left: 260, top: 180, right: 340, bottom: 204 },
               });
             });
         });
@@ -319,6 +350,14 @@ export default class CollabAnnotationsPlugin extends Plugin {
   }
 
   onunload(): void {
+    this.activePopover?.close();
+    this.activePopover = null;
+    for (const s of this.liveStreams.values()) {
+      s.abort();
+    }
+    this.liveStreams.clear();
+    this.replyTraces.clear();
+    this.streamListeners.clear();
     this.mdController?.destroy();
     this.pdfController?.destroy();
     this.indexManager?.destroy();
@@ -337,7 +376,10 @@ export default class CollabAnnotationsPlugin extends Plugin {
     if (this.settings.apiProfiles.length === 0 && saved?.agentMode && saved.agentMode !== "none") {
       const migrated: ApiProfile = {
         id: "prof-migrated-v1",
-        name: saved.agentMode === "openai-api" ? (saved.apiModel || "默认 API 模型") : `本地 ${saved.cliCommand || "CLI"}`,
+        name:
+          saved.agentMode === "openai-api"
+            ? saved.apiModel || "默认 API 模型"
+            : `本地 ${saved.cliCommand || "CLI"}`,
         mode: saved.agentMode,
         baseUrl: saved.apiBaseUrl ?? "",
         apiKey: saved.rememberApiKey ? (saved.apiKey ?? "") : "",
@@ -355,12 +397,14 @@ export default class CollabAnnotationsPlugin extends Plugin {
       this.settings.apiProfiles.forEach((p) => {
         p.apiKey = "";
       });
+      this.settings.webSearchApiKey = "";
     }
   }
 
   async saveSettings(): Promise<void> {
     const toPersist: CollabAnnotationsSettings = {
       ...this.settings,
+      webSearchApiKey: this.settings.rememberApiKey ? this.settings.webSearchApiKey : "",
       apiProfiles: this.settings.apiProfiles.map((p) => ({
         ...p,
         apiKey: this.settings.rememberApiKey ? p.apiKey : "",
@@ -370,10 +414,114 @@ export default class CollabAnnotationsPlugin extends Plugin {
     this.forEachSidebar((v) => v.notifySettingsChanged());
   }
 
+  async setAutoInstantReply(next: boolean): Promise<void> {
+    this.settings.autoInstantReply = next;
+    await this.saveSettings();
+  }
+
   async rebuildAndSyncInbox(): Promise<void> {
     await this.indexManager.rebuildAll();
     await this.indexManager.syncInboxFileNow();
     this.pdfController.syncAllPdfOverlays();
+  }
+
+  private onStreamChange(listener: (threadId: string) => void): () => void {
+    this.streamListeners.add(listener);
+    return () => this.streamListeners.delete(listener);
+  }
+
+  private emitStreamChange(threadId: string): void {
+    for (const fn of this.streamListeners) {
+      try {
+        fn(threadId);
+      } catch {
+        // ignore listener failure
+      }
+    }
+  }
+
+  private recordReplyTrace(threadId: string, replyIndex: number, trace: SavedReplyTrace): void {
+    if (!trace.reasoning && trace.toolSteps.length === 0) return;
+    if (this.replyTraces.size >= MAX_SAVED_TRACES) {
+      const oldest = this.replyTraces.keys().next().value;
+      if (oldest) this.replyTraces.delete(oldest);
+    }
+    this.replyTraces.set(`${threadId}::${replyIndex}`, trace);
+  }
+
+  private createPopoverHost(): PopoverHost {
+    return {
+      getSettings: () => this.settings,
+      getThreadById: (id) => this.indexManager.findThreadById(id),
+      getLiveStream: (id) => this.liveStreams.get(id),
+      getReplyTrace: (id, idx) => this.replyTraces.get(`${id}::${idx}`),
+      onStreamChange: (fn) => this.onStreamChange(fn),
+      onIndexChange: (fn) => this.indexManager.onChange(fn),
+      onToggleInstantMode: (next) => this.setAutoInstantReply(next),
+      onFollowUp: (thread, text, opts) => this.handleUserFollowUp(thread, text, opts),
+      onTriggerAgent: (thread, opts) =>
+        this.triggerBuiltinAgentReply(thread, opts.profileId, undefined, opts.allowWebTool),
+      onChangeCategory: (thread, cat) => this.changeThreadCategory(thread, cat),
+      onChangeStatus: (thread, status) => this.changeThreadStatus(thread, status),
+      onAdoptReply: (thread, body) => this.openAdoptReplyModal(thread, body),
+      onOpenInSidebar: (filePath, threadId) => this.revealAndFocusThread(filePath, threadId),
+      onOpenSettings: () => this.openPluginSettings(),
+    };
+  }
+
+  private closeActivePopover(): void {
+    if (this.activePopover) {
+      const prev = this.activePopover;
+      this.activePopover = null;
+      prev.close();
+    }
+  }
+
+  private openThreadPopover(threadId: string, anchorRect?: PopoverAnchorRect, doc?: Document): void {
+    if (this.activePopover?.getActiveThreadId() === threadId) {
+      return;
+    }
+    this.closeActivePopover();
+    this.activePopover = new AnchoredChatPopover(
+      this.app,
+      this.createPopoverHost(),
+      {
+        mode: "thread",
+        doc: doc ?? (typeof activeDocument !== "undefined" ? activeDocument : document),
+        threadId,
+        anchorRect,
+      },
+      () => {
+        this.activePopover = null;
+      }
+    );
+  }
+
+  private resolveAgentIntent(
+    text: string,
+    defaultTrigger: boolean,
+    preferredProfileId?: string
+  ): { shouldRun: boolean; profileId?: string; explicit: boolean } {
+    const hasCliMention = /(?:^|[^\w.])(?:@cli|\/cli)(?=$|[^\w])/i.test(text);
+    const hasAiMention = /(?:^|[^\w.])(?:@ai|@agent|\/ai)(?=$|[^\w])/i.test(text);
+
+    if (hasCliMention) {
+      const cli = this.settings.apiProfiles.find((p) => p.mode === "local-cli");
+      return { shouldRun: true, profileId: cli?.id ?? preferredProfileId, explicit: true };
+    }
+    if (hasAiMention) {
+      return { shouldRun: true, profileId: preferredProfileId, explicit: true };
+    }
+    return { shouldRun: defaultTrigger, profileId: preferredProfileId, explicit: false };
+  }
+
+  private captureDomSelectionRect(): PopoverAnchorRect | undefined {
+    const doc = typeof activeDocument !== "undefined" ? activeDocument : document;
+    const sel = doc.getSelection();
+    if (!sel || sel.rangeCount === 0) return undefined;
+    const r = sel.getRangeAt(0).getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return undefined;
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
   }
 
   private attachDocument(doc: Document): void {
@@ -423,36 +571,61 @@ export default class CollabAnnotationsPlugin extends Plugin {
 
   /**
    * Cross-plugin entry point invoked by scholar-library (or other panels) when annotating
-   * translated text, abstracts, or AI summaries.
+   * translated text, abstracts, or AI summaries. Opens the anchored instant chat popover!
    */
   private async openExternalAnnotationFlow(req: ExternalAnnotationRequest): Promise<void> {
-    const modal = new NewAnnotationModal(this.app, {
-      title: "新建文献 / 译文批注",
-      sourceLabel: req.sourceLabel,
-      initialQuote: req.quote,
-      defaultCategory: req.defaultCategory,
-      settings: this.settings,
-      onSubmit: async ({ quote, comment, category, triggerAgent, profileId }) => {
-        const threadId = generateThreadId();
-        let targetPath = req.targetFilePath?.trim();
+    this.closeActivePopover();
+    const activeDoc = typeof activeDocument !== "undefined" ? activeDocument : document;
 
-        if (!targetPath && req.pdfPath) {
-          targetPath = getPdfCompanionPath(req.pdfPath, this.settings);
-        }
-        if (!targetPath) {
-          new Notice("未指定目标笔记路径，无法写入批注。");
-          return;
-        }
+    this.activePopover = new AnchoredChatPopover(
+      this.app,
+      this.createPopoverHost(),
+      {
+        mode: "draft",
+        doc: activeDoc,
+        sourceLabel: req.sourceLabel,
+        initialQuote: req.quote,
+        defaultCategory: req.defaultCategory,
+        anchorRect: req.anchorRect,
+        onCreate: async ({ quote, comment, category, triggerAgent, profileId, allowWebTool }) => {
+          const threadId = generateThreadId();
+          let targetPath = req.targetFilePath?.trim();
 
-        let targetFile = this.app.vault.getAbstractFileByPath(targetPath);
+          if (!targetPath && req.pdfPath) {
+            targetPath = getPdfCompanionPath(req.pdfPath, this.settings);
+          }
+          if (!targetPath) {
+            new Notice("未指定目标笔记路径，无法写入批注。");
+            return null;
+          }
 
-        if (req.pdfPath) {
-          if (targetFile instanceof TFile) {
-            await this.app.vault.process(targetFile, (data) => {
-              return appendPdfAnnotationToCompanion(
-                data,
+          let targetFile = this.app.vault.getAbstractFileByPath(targetPath);
+
+          if (req.pdfPath) {
+            if (targetFile instanceof TFile) {
+              await this.app.vault.process(targetFile, (data) => {
+                return appendPdfAnnotationToCompanion(
+                  data,
+                  {
+                    pdfPath: req.pdfPath!,
+                    page: req.pdfPage ?? 1,
+                    quote,
+                    comment,
+                    category,
+                    sourceTag: req.sourceTag || "文献译文",
+                  },
+                  undefined,
+                  this.settings,
+                  undefined,
+                  threadId
+                ).content;
+              });
+            } else {
+              await this.ensureParentFolder(targetPath);
+              const res = appendPdfAnnotationToCompanion(
+                "",
                 {
-                  pdfPath: req.pdfPath!,
+                  pdfPath: req.pdfPath,
                   page: req.pdfPage ?? 1,
                   quote,
                   comment,
@@ -463,138 +636,171 @@ export default class CollabAnnotationsPlugin extends Plugin {
                 this.settings,
                 undefined,
                 threadId
+              );
+              targetFile = await this.app.vault.create(targetPath, res.content);
+            }
+          } else if (targetFile instanceof TFile) {
+            await this.app.vault.process(targetFile, (data) => {
+              const lineCount = data.replace(/\r\n/g, "\n").split("\n").length;
+              return insertMarkdownAnnotation(
+                data,
+                {
+                  filePath: targetPath!,
+                  targetLine: Math.max(0, lineCount - 1),
+                  quote,
+                  comment,
+                  category,
+                  sourceTag: req.sourceTag || "外部面板",
+                },
+                this.settings,
+                undefined,
+                threadId
               ).content;
             });
           } else {
-            await this.ensureParentFolder(targetPath);
-            const res = appendPdfAnnotationToCompanion(
-              "",
-              {
-                pdfPath: req.pdfPath,
-                page: req.pdfPage ?? 1,
-                quote,
-                comment,
-                category,
-                sourceTag: req.sourceTag || "文献译文",
-              },
-              undefined,
-              this.settings,
-              undefined,
-              threadId
-            );
-            targetFile = await this.app.vault.create(targetPath, res.content);
+            new Notice(`找不到目标文件：${targetPath}`);
+            return null;
           }
-        } else if (targetFile instanceof TFile) {
-          await this.app.vault.process(targetFile, (data) => {
-            const lineCount = data.replace(/\r\n/g, "\n").split("\n").length;
-            return insertMarkdownAnnotation(
-              data,
-              {
-                filePath: targetPath!,
-                targetLine: Math.max(0, lineCount - 1),
-                quote,
-                comment,
-                category,
-                sourceTag: req.sourceTag || "外部面板",
-              },
-              this.settings,
-              undefined,
-              threadId
-            ).content;
-          });
-        } else {
-          new Notice(`找不到目标文件：${targetPath}`);
-          return;
-        }
 
-        if (targetFile instanceof TFile) {
-          await this.indexManager.refreshFile(targetFile);
-        }
-        this.pdfController.syncAllPdfOverlays();
-        new Notice(`已写入批注至 ${targetPath}`);
+          if (targetFile instanceof TFile) {
+            await this.indexManager.refreshFile(targetFile);
+          }
+          this.pdfController.syncAllPdfOverlays();
 
-        await this.revealAndFocusThread(targetPath, threadId);
-        if (triggerAgent) {
-          void this.triggerAgentReplyById(targetPath, threadId, profileId, req.extraContext);
-        }
+          const intent = this.resolveAgentIntent(comment, triggerAgent, profileId);
+          if (intent.shouldRun) {
+            void this.maybeTriggerAgentById(
+              targetPath,
+              threadId,
+              intent.profileId,
+              req.extraContext,
+              allowWebTool,
+              intent.explicit
+            );
+          }
+          return { threadId, filePath: targetPath };
+        },
       },
-    });
-    modal.open();
+      () => {
+        this.activePopover = null;
+      }
+    );
   }
 
   private async openNewMarkdownAnnotationFlow(sel: PendingMarkdownSelection): Promise<void> {
     try {
       const targetLine = await resolveMarkdownSelectionLine(this.app, sel);
-      const modal = new NewAnnotationModal(this.app, {
-        title: "新建 Markdown 批注",
-        sourceLabel: `${sel.file.basename} · 第 ${targetLine + 1} 行`,
-        initialQuote: sel.quote,
-        defaultCategory: sel.defaultCategory,
-        settings: this.settings,
-        onSubmit: async ({ quote, comment, category, triggerAgent, profileId }) => {
-          let createdId = "";
-          await this.app.vault.process(sel.file, (data) => {
-            const res = insertMarkdownAnnotation(
-              data,
-              {
-                filePath: sel.file.path,
-                targetLine,
-                quote,
-                comment,
-                category,
-              },
-              this.settings
-            );
-            createdId = res.threadId;
-            return res.content;
-          });
+      this.closeActivePopover();
+      const activeDoc = typeof activeDocument !== "undefined" ? activeDocument : document;
 
-          await this.indexManager.refreshFile(sel.file);
-          new Notice("已原位写入折叠批注 Callout。");
+      this.activePopover = new AnchoredChatPopover(
+        this.app,
+        this.createPopoverHost(),
+        {
+          mode: "draft",
+          doc: activeDoc,
+          sourceLabel: `${sel.file.basename} · L${targetLine + 1}`,
+          initialQuote: sel.quote,
+          defaultCategory: sel.defaultCategory,
+          anchorRect: sel.anchorRect,
+          onCreate: async ({ quote, comment, category, triggerAgent, profileId, allowWebTool }) => {
+            let createdId = "";
+            await this.app.vault.process(sel.file, (data) => {
+              const res = insertMarkdownAnnotation(
+                data,
+                {
+                  filePath: sel.file.path,
+                  targetLine,
+                  quote,
+                  comment,
+                  category,
+                },
+                this.settings
+              );
+              createdId = res.threadId;
+              return res.content;
+            });
 
-          if (createdId) {
-            await this.revealAndFocusThread(sel.file.path, createdId);
-            if (triggerAgent) {
-              void this.triggerAgentReplyById(sel.file.path, createdId, profileId);
+            await this.indexManager.refreshFile(sel.file);
+            if (!createdId) return null;
+
+            const intent = this.resolveAgentIntent(comment, triggerAgent, profileId);
+            if (intent.shouldRun) {
+              void this.maybeTriggerAgentById(
+                sel.file.path,
+                createdId,
+                intent.profileId,
+                undefined,
+                allowWebTool,
+                intent.explicit
+              );
             }
-          }
+            return { threadId: createdId, filePath: sel.file.path };
+          },
         },
-      });
-      modal.open();
+        () => {
+          this.activePopover = null;
+        }
+      );
     } catch (err) {
       console.error("[collab-annotations] openNewMarkdownAnnotationFlow failed:", err);
-      new Notice(`打开批注弹窗失败：${err instanceof Error ? err.message : String(err)}`);
+      new Notice(`打开批注浮窗失败：${err instanceof Error ? err.message : String(err)}`);
     }
   }
 
   private openNewPdfAnnotationFlow(sel: PendingPdfSelection): void {
-    const isRect = !!sel.rect;
-    const modal = new NewAnnotationModal(this.app, {
-      title: isRect ? "新建 PDF 框选批注" : "新建 PDF 划词批注",
-      sourceLabel: `${sel.pdfFile.path} · 第 ${sel.page} 页`,
-      initialQuote: sel.quote,
-      cropPreviewDataUrl: sel.cropPreviewDataUrl,
-      settings: this.settings,
-      onSubmit: async ({ quote, comment, category, triggerAgent, profileId }) => {
-        const threadId = generateThreadId();
-        let savedImagePath: string | undefined;
+    this.closeActivePopover();
+    const activeDoc = typeof activeDocument !== "undefined" ? activeDocument : document;
 
-        if (sel.cropImageBuffer) {
-          savedImagePath = await this.savePdfCropImage(
-            sel.pdfFile,
-            sel.page,
-            threadId,
-            sel.cropImageBuffer
-          );
-        }
+    this.activePopover = new AnchoredChatPopover(
+      this.app,
+      this.createPopoverHost(),
+      {
+        mode: "draft",
+        doc: activeDoc,
+        sourceLabel: `${sel.pdfFile.basename} · p.${sel.page}`,
+        initialQuote: sel.quote,
+        cropPreviewDataUrl: sel.cropPreviewDataUrl,
+        anchorRect: sel.anchorRect,
+        onCreate: async ({ quote, comment, category, triggerAgent, profileId, allowWebTool }) => {
+          const threadId = generateThreadId();
+          let savedImagePath: string | undefined;
 
-        const companionPath = getPdfCompanionPath(sel.pdfFile.path, this.settings);
-        let companionFile = this.app.vault.getAbstractFileByPath(companionPath);
+          if (sel.cropImageBuffer) {
+            savedImagePath = await this.savePdfCropImage(
+              sel.pdfFile,
+              sel.page,
+              threadId,
+              sel.cropImageBuffer
+            );
+          }
 
-        if (companionFile instanceof TFile) {
-          await this.app.vault.process(companionFile, (data) => {
-            return appendPdfAnnotationToCompanion(
-              data,
+          const companionPath = getPdfCompanionPath(sel.pdfFile.path, this.settings);
+          let companionFile = this.app.vault.getAbstractFileByPath(companionPath);
+
+          if (companionFile instanceof TFile) {
+            await this.app.vault.process(companionFile, (data) => {
+              return appendPdfAnnotationToCompanion(
+                data,
+                {
+                  pdfPath: sel.pdfFile.path,
+                  page: sel.page,
+                  quote,
+                  comment,
+                  category,
+                  selection: sel.selection,
+                  rect: sel.rect,
+                },
+                savedImagePath,
+                this.settings,
+                undefined,
+                threadId
+              ).content;
+            });
+          } else {
+            await this.ensureParentFolder(companionPath);
+            const res = appendPdfAnnotationToCompanion(
+              "",
               {
                 pdfPath: sel.pdfFile.path,
                 page: sel.page,
@@ -608,64 +814,115 @@ export default class CollabAnnotationsPlugin extends Plugin {
               this.settings,
               undefined,
               threadId
-            ).content;
-          });
-        } else {
-          await this.ensureParentFolder(companionPath);
-          const res = appendPdfAnnotationToCompanion(
-            "",
-            {
-              pdfPath: sel.pdfFile.path,
-              page: sel.page,
-              quote,
-              comment,
-              category,
-              selection: sel.selection,
-              rect: sel.rect,
-            },
-            savedImagePath,
-            this.settings,
-            undefined,
-            threadId
-          );
-          companionFile = await this.app.vault.create(companionPath, res.content);
-        }
+            );
+            companionFile = await this.app.vault.create(companionPath, res.content);
+          }
 
-        if (companionFile instanceof TFile) {
-          await this.indexManager.refreshFile(companionFile);
-        }
-        this.pdfController.syncAllPdfOverlays();
-        new Notice(`已将 PDF 批注写入伴随笔记：${companionPath}`);
+          if (companionFile instanceof TFile) {
+            await this.indexManager.refreshFile(companionFile);
+          }
+          this.pdfController.syncAllPdfOverlays();
 
-        await this.revealAndFocusThread(companionPath, threadId);
-        if (triggerAgent) {
-          void this.triggerAgentReplyById(companionPath, threadId, profileId, sel.pageContext);
-        }
+          const intent = this.resolveAgentIntent(comment, triggerAgent, profileId);
+          if (intent.shouldRun) {
+            void this.maybeTriggerAgentById(
+              companionPath,
+              threadId,
+              intent.profileId,
+              sel.pageContext,
+              allowWebTool,
+              intent.explicit
+            );
+          }
+          return { threadId, filePath: companionPath };
+        },
       },
-    });
-    modal.open();
+      () => {
+        this.activePopover = null;
+      }
+    );
+  }
+
+  private async handleUserFollowUp(
+    thread: AnnotationThread,
+    replyText: string,
+    opts?: { triggerAgent?: boolean; profileId?: string; allowWebTool?: boolean }
+  ): Promise<void> {
+    const curAuthor = (this.settings.authorName || "我").trim();
+    const nextStatus: ThreadStatus =
+      thread.status === "replied" && curAuthor === thread.creator ? "open" : "replied";
+    await this.replyToThread(thread, replyText, nextStatus);
+
+    const intent = this.resolveAgentIntent(
+      replyText,
+      opts?.triggerAgent ?? this.settings.autoInstantReply,
+      opts?.profileId
+    );
+    if (intent.shouldRun) {
+      await this.maybeTriggerAgentById(
+        thread.filePath,
+        thread.id,
+        intent.profileId,
+        undefined,
+        opts?.allowWebTool,
+        intent.explicit
+      );
+    }
+  }
+
+  private async maybeTriggerAgentById(
+    filePath: string,
+    threadId: string,
+    profileId?: string,
+    extraContext?: string,
+    allowWebTool?: boolean,
+    explicitRequest = false
+  ): Promise<void> {
+    if (this.settings.apiProfiles.length === 0) {
+      if (explicitRequest) {
+        new Notice("尚未配置内置模型预设，已为你打开设置；也可复制提示词交给外部 Agent。");
+        this.openPluginSettings();
+      }
+      return;
+    }
+    await this.triggerAgentReplyById(filePath, threadId, profileId, extraContext, allowWebTool);
+  }
+
+  private async escalateThreadToCli(thread: AnnotationThread): Promise<void> {
+    const cli = this.settings.apiProfiles.find((p) => p.mode === "local-cli");
+    if (!cli) {
+      new Notice("尚未配置本地 CLI 预设（如 claude / codex），请先在插件设置中添加。");
+      this.openPluginSettings();
+      return;
+    }
+    await this.triggerBuiltinAgentReply(thread, cli.id);
   }
 
   private openAdoptReplyModal(thread: AnnotationThread, replyBody: string): void {
-    const modal = new AdoptReplyModal(this.app, thread, replyBody, async ({ text, mode, markResolved }) => {
-      const file = this.app.vault.getAbstractFileByPath(thread.filePath);
-      if (!(file instanceof TFile)) {
-        new Notice(`找不到文件：${thread.filePath}`);
-        return;
+    const modal = new AdoptReplyModal(
+      this.app,
+      thread,
+      replyBody,
+      async ({ text, mode, markResolved }) => {
+        const file = this.app.vault.getAbstractFileByPath(thread.filePath);
+        if (!(file instanceof TFile)) {
+          new Notice(`找不到文件：${thread.filePath}`);
+          return;
+        }
+        let result: { adopted: boolean; reason?: string } = { adopted: false };
+        await this.app.vault.process(file, (data) => {
+          const res = adoptReplyIntoContent(data, file.path, thread.id, text, mode, markResolved);
+          result = { adopted: res.adopted, reason: res.reason };
+          return res.content;
+        });
+        if (result.adopted) {
+          await this.indexManager.refreshFile(file);
+          new Notice(mode === "replace-quote" ? "已替换原文选区并更新笔记。" : "已将建议插入正文段落下方。");
+        } else {
+          new Notice(result.reason ?? "采纳写回失败。", 6000);
+        }
       }
-      let result: { adopted: boolean; reason?: string } = { adopted: false };
-      await this.app.vault.process(file, (data) => {
-        const res = adoptReplyIntoContent(data, file.path, thread.id, text, mode, markResolved);
-        result = { adopted: res.adopted, reason: res.reason };
-        return res.content;
-      });
-      if (result.adopted) {
-        await this.indexManager.refreshFile(file);
-        new Notice(mode === "replace-quote" ? "已替换原文选区并更新笔记。" : "已将建议插入正文段落下方。");
-      } else {
-        new Notice(result.reason ?? "采纳写回失败。", 6000);
-      }
-    });
+    );
     modal.open();
   }
 
@@ -832,6 +1089,11 @@ export default class CollabAnnotationsPlugin extends Plugin {
       this.app,
       `确定彻底删除批注〔${thread.id}〕及其全部 ${thread.replies.length} 条对话吗？此操作将从文件 ${thread.filePath} 中移除该 Callout。`,
       async () => {
+        const existingStream = this.liveStreams.get(thread.id);
+        if (existingStream) {
+          existingStream.abort();
+          this.liveStreams.delete(thread.id);
+        }
         const file = this.app.vault.getAbstractFileByPath(thread.filePath);
         if (!(file instanceof TFile)) return;
         await this.app.vault.process(file, (data) => {
@@ -839,6 +1101,9 @@ export default class CollabAnnotationsPlugin extends Plugin {
         });
         await this.indexManager.refreshFile(file);
         this.pdfController.syncAllPdfOverlays();
+        if (this.activePopover?.getActiveThreadId() === thread.id) {
+          this.closeActivePopover();
+        }
         new Notice("已删除批注线程。");
       },
       "确认删除批注线程"
@@ -850,7 +1115,8 @@ export default class CollabAnnotationsPlugin extends Plugin {
     filePath: string,
     threadId: string,
     profileId?: string,
-    extraContext?: string
+    extraContext?: string,
+    allowWebTool?: boolean
   ): Promise<void> {
     const thread =
       this.indexManager.getThreadsForFile(filePath).find((t) => t.id === threadId) ??
@@ -859,7 +1125,7 @@ export default class CollabAnnotationsPlugin extends Plugin {
       new Notice("未定位到目标批注线程，请刷新后重试。");
       return;
     }
-    await this.triggerBuiltinAgentReply(thread, profileId, extraContext);
+    await this.triggerBuiltinAgentReply(thread, profileId, extraContext, allowWebTool);
   }
 
   private async toggleResolveById(filePath: string, threadId: string): Promise<void> {
@@ -874,36 +1140,73 @@ export default class CollabAnnotationsPlugin extends Plugin {
   private async triggerBuiltinAgentReply(
     thread: AnnotationThread,
     profileId?: string,
-    extraContext?: string
+    extraContext?: string,
+    allowWebTool?: boolean
   ): Promise<void> {
     if (this.settings.apiProfiles.length === 0) {
-      new Notice("尚未配置内置模型预设，已为你打开设置；也可使用顶部「发Agent」交给外部 Agent。");
+      new Notice("尚未配置内置模型预设，已为你打开设置；也可复制提示词交给外部 Agent。");
       this.openPluginSettings();
       return;
     }
 
-    this.forEachSidebar((v) => v.setAgentBusy(thread.id, true));
-    new Notice(`正在请求 ${this.settings.agentDisplayName} 回复批注〔${thread.id}〕…`);
+    // Abort any prior in-flight stream on the same thread before starting a new turn
+    const prev = this.liveStreams.get(thread.id);
+    if (prev && (prev.status === "thinking" || prev.status === "streaming")) {
+      prev.abort();
+    }
 
     try {
-      const res = await runBuiltinAgentReply(
-        this.app,
-        this.settings,
-        thread,
+      const res = await streamBuiltinAgentReply(this.app, this.settings, thread, {
         profileId,
-        extraContext
-      );
-      await this.replyToThread(
-        thread,
-        res.replyMarkdown,
-        "replied",
-        this.settings.agentDisplayName || "Agent"
-      );
-      new Notice(`${this.settings.agentDisplayName}（${res.profileName}）已将回复写入原位 Callout。`);
+        extraContext,
+        allowVaultTool: this.settings.enableVaultSearchTool,
+        allowWebTool: allowWebTool ?? this.settings.enableWebSearchTool,
+        onUpdate: (liveState) => {
+          this.liveStreams.set(thread.id, liveState);
+          this.emitStreamChange(thread.id);
+        },
+      });
+
+      const finalText = res.finalMarkdown.trim();
+      if (finalText) {
+        const latestThread = this.indexManager.findThreadById(thread.id) ?? thread;
+        const nextReplyIdx = latestThread.replies.length;
+        this.recordReplyTrace(thread.id, nextReplyIdx, {
+          profileName: res.state.profileName,
+          durationSec: res.state.durationSec ?? 0,
+          reasoning: res.state.reasoning,
+          toolSteps: res.state.toolSteps,
+          sources: res.state.sources,
+        });
+
+        await this.replyToThread(
+          latestThread,
+          finalText,
+          "replied",
+          this.settings.agentDisplayName || "Agent"
+        );
+      }
+
+      this.liveStreams.delete(thread.id);
+      this.emitStreamChange(thread.id);
     } catch (err) {
-      new Notice(`Agent 回复失败：${err instanceof Error ? err.message : String(err)}`, 7000);
-    } finally {
-      this.forEachSidebar((v) => v.setAgentBusy(thread.id, false));
+      // Keep error state visible inline in Popover / Sidebar so user can click Retry
+      const cur = this.liveStreams.get(thread.id);
+      if (!cur || cur.status !== "error") {
+        this.liveStreams.set(thread.id, {
+          threadId: thread.id,
+          profileName: resolveActiveProfile(this.settings, profileId)?.name ?? "Agent",
+          status: "error",
+          startedAt: Date.now(),
+          toolSteps: [],
+          reasoning: "",
+          content: "",
+          sources: [],
+          error: err instanceof Error ? err.message : String(err),
+          abort: () => {},
+        });
+      }
+      this.emitStreamChange(thread.id);
     }
   }
 

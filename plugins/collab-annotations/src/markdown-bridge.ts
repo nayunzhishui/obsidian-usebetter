@@ -37,6 +37,11 @@ export interface MarkdownBridgeCallbacks {
   findThreadById: (threadId: string) => AnnotationThread | undefined;
   onTriggerNewAnnotation: (sel: PendingMarkdownSelection) => void;
   onOpenThreadInSidebar: (filePath: string, threadId: string) => void;
+  onOpenThreadInPopover: (
+    threadId: string,
+    anchorRect?: { left: number; top: number; right: number; bottom: number },
+    doc?: Document
+  ) => void;
   onQuickAgentReply: (filePath: string, threadId: string) => void;
   onQuickToggleResolve: (filePath: string, threadId: string) => void;
 }
@@ -128,7 +133,7 @@ export function captureActiveMarkdownSelection(
   const previewRoot = view.containerEl.querySelector(".markdown-preview-view");
   if (!previewRoot || !previewRoot.contains(startEl)) return null;
 
-  if (startEl.closest('.callout[data-callout="comment"], .ca-floating-trigger, .ca-hover-popover')) {
+  if (startEl.closest('.callout[data-callout="comment"], .ca-floating-trigger, .ca-hover-popover, .ca-chat-popover')) {
     return null;
   }
 
@@ -369,10 +374,26 @@ export function processReadingViewElement(
     if (titleBar && threadId) {
       const actions = titleBar.createSpan({ cls: "ca-callout-actions" });
 
+      const chatBtn = actions.createEl("button", {
+        cls: "ca-callout-action-btn ca-callout-action-agent",
+        text: "对话",
+        attr: { type: "button", title: "就地展开即时对话浮窗" },
+      });
+      chatBtn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const r = titleBar.getBoundingClientRect();
+        callbacks.onOpenThreadInPopover(
+          threadId,
+          { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+          callout.ownerDocument
+        );
+      });
+
       const sidebarBtn = actions.createEl("button", {
         cls: "ca-callout-action-btn",
-        text: "回复 / 侧栏",
-        attr: { type: "button", title: "在侧边栏打开并回复此批注" },
+        text: "侧栏",
+        attr: { type: "button", title: "在侧边栏定位此批注" },
       });
       sidebarBtn.addEventListener("click", (ev) => {
         ev.preventDefault();
@@ -380,20 +401,9 @@ export function processReadingViewElement(
         callbacks.onOpenThreadInSidebar(ctx.sourcePath, threadId);
       });
 
-      const agentBtn = actions.createEl("button", {
-        cls: "ca-callout-action-btn ca-callout-action-agent",
-        text: "Agent",
-        attr: { type: "button", title: "调用内置 Agent 直接回复此批注" },
-      });
-      agentBtn.addEventListener("click", (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        callbacks.onQuickAgentReply(ctx.sourcePath, threadId);
-      });
-
       const resolveBtn = actions.createEl("button", {
         cls: "ca-callout-action-btn",
-        text: status === "resolved" ? "重开" : "已解决",
+        text: status === "resolved" ? "重开" : "解决",
         attr: { type: "button", title: status === "resolved" ? "重新打开此批注" : "标记为已解决（保留折叠块）" },
       });
       resolveBtn.addEventListener("click", (ev) => {
@@ -636,7 +646,7 @@ export class MarkdownSelectionController {
     const onPointerUp = (ev: MouseEvent) => {
       if (ev.button !== 0) return;
       const targetEl = ev.target instanceof Element ? ev.target : (ev.target as Node | null)?.parentElement ?? null;
-      if (targetEl?.closest(".ca-floating-trigger, .ca-hover-popover")) return;
+      if (targetEl?.closest(".ca-floating-trigger, .ca-hover-popover, .ca-chat-popover")) return;
       if (targetEl?.closest(".pdf-container, .pdf-viewer-container, .pdf-embed")) {
         this.hideButton();
         return;
@@ -837,25 +847,27 @@ export class MarkdownSelectionController {
     const head = doc.createElement("div");
     head.className = "ca-hover-head";
 
-    const statusBadge = doc.createElement("span");
-    statusBadge.className = `ca-status-pill ca-pill-${thread.status}`;
-    statusBadge.textContent = statusToLabel(thread.status);
+    const catDot = doc.createElement("span");
+    catDot.className = `ca-dot ca-dot-cat-${thread.category}`;
+    const catText = doc.createElement("span");
+    catText.className = "ca-hover-cat";
+    catText.textContent = categoryToLabel(thread.category);
 
-    const catBadge = doc.createElement("span");
-    catBadge.className = `ca-cat-pill ca-cat-pill-${thread.category}`;
-    catBadge.textContent = categoryToLabel(thread.category);
+    const statusText = doc.createElement("span");
+    statusText.className = `ca-hover-status is-${thread.status}`;
+    statusText.textContent = statusToLabel(thread.status);
 
     const countSpan = doc.createElement("span");
     countSpan.className = "ca-hover-count";
-    countSpan.textContent = `${thread.replies.length} 条对话`;
+    countSpan.textContent = `${thread.replies.length} 条`;
 
-    head.append(statusBadge, catBadge, countSpan);
+    head.append(catDot, catText, statusText, countSpan);
     pop.appendChild(head);
 
     if (thread.quote) {
       const q = doc.createElement("div");
       q.className = "ca-hover-quote";
-      q.textContent = thread.quote.length > 100 ? `${thread.quote.slice(0, 100)}…` : thread.quote;
+      q.textContent = thread.quote.length > 96 ? `${thread.quote.slice(0, 96)}…` : thread.quote;
       pop.appendChild(q);
     }
 
@@ -864,10 +876,10 @@ export class MarkdownSelectionController {
       const item = doc.createElement("div");
       item.className = "ca-hover-reply";
       const author = doc.createElement("strong");
-      author.textContent = `${r.author}：`;
+      author.textContent = `${r.author} `;
       const body = doc.createElement("span");
       const compact = r.body.replace(/\s+/g, " ");
-      body.textContent = compact.length > 120 ? `${compact.slice(0, 120)}…` : compact;
+      body.textContent = compact.length > 110 ? `${compact.slice(0, 110)}…` : compact;
       item.append(author, body);
       pop.appendChild(item);
     }
@@ -875,10 +887,26 @@ export class MarkdownSelectionController {
     const foot = doc.createElement("div");
     foot.className = "ca-hover-foot";
 
+    const chatBtn = doc.createElement("button");
+    chatBtn.type = "button";
+    chatBtn.className = "ca-ghost-btn is-accent";
+    chatBtn.textContent = "就地对话";
+    chatBtn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const r = anchorEl.getBoundingClientRect();
+      this.hideHoverPopover();
+      this.callbacks.onOpenThreadInPopover(
+        thread.id,
+        { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+        doc
+      );
+    });
+
     const openBtn = doc.createElement("button");
     openBtn.type = "button";
-    openBtn.className = "ca-btn ca-btn-primary";
-    openBtn.textContent = "展开回复";
+    openBtn.className = "ca-ghost-btn";
+    openBtn.textContent = "侧栏查看";
     openBtn.addEventListener("click", (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
@@ -886,18 +914,7 @@ export class MarkdownSelectionController {
       this.callbacks.onOpenThreadInSidebar(thread.filePath, thread.id);
     });
 
-    const agentBtn = doc.createElement("button");
-    agentBtn.type = "button";
-    agentBtn.className = "ca-btn ca-btn-agent";
-    agentBtn.textContent = "Agent 回复";
-    agentBtn.addEventListener("click", (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      this.hideHoverPopover();
-      this.callbacks.onQuickAgentReply(thread.filePath, thread.id);
-    });
-
-    foot.append(openBtn, agentBtn);
+    foot.append(chatBtn, openBtn);
     pop.appendChild(foot);
 
     doc.body.appendChild(pop);

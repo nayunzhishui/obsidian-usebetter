@@ -1,6 +1,6 @@
 // Author: Antigravity | Date: 2026-12-06 | Tool created by Antigravity
 
-import { ItemView, MarkdownRenderer, MarkdownView, Notice, setIcon, TFile, WorkspaceLeaf } from "obsidian";
+import { ItemView, MarkdownRenderer, MarkdownView, Menu, Notice, setIcon, TFile, WorkspaceLeaf } from "obsidian";
 import { extractCitedKeysFromMarkdown, formatBibTeX, formatCitation } from "./citation-formatter";
 import { formatJournalRankBadges } from "./journal-ranks";
 import { ScholarLibraryStore } from "./library-store";
@@ -129,7 +129,7 @@ export class ScholarReaderPanelView extends ItemView {
   private focusedItem: LiteratureItem | null = null;
   private busy = false;
   private bodyEl!: HTMLElement;
-  private profileSelEl: HTMLSelectElement | null = null;
+  private modelTriggerEl: HTMLButtonElement | null = null;
   private floatingAnnotBtn: HTMLElement | null = null;
 
   constructor(leaf: WorkspaceLeaf, actions: ReaderPanelActions) {
@@ -174,64 +174,96 @@ export class ScholarReaderPanelView extends ItemView {
     contentEl.empty();
     contentEl.addClass("sl-reader-sidebar");
 
-    const top = contentEl.createDiv({ cls: "sl-reader-top" });
-    const seg = top.createDiv({ cls: "sl-segmented" });
+    // Calm single-row Linear x Notion header (underline tabs + quiet model trigger + icons)
+    const header = contentEl.createDiv({ cls: "sl-reader-header" });
+    const tabsEl = header.createDiv({ cls: "sl-reader-tabs" });
     const tabs: Array<[ReaderTab, string]> = [
-      ["bilingual", "双语对照"],
-      ["breakdown", "AI 精读"],
-      ["bib", "本文引文"],
+      ["bilingual", "双语"],
+      ["breakdown", "精读"],
+      ["bib", "引文"],
     ];
     for (const [k, label] of tabs) {
-      const btn = seg.createEl("button", {
-        cls: `sl-seg-btn ${this.activeTab === k ? "is-active" : ""}`,
+      const btn = tabsEl.createEl("button", {
+        cls: `sl-reader-tab ${this.activeTab === k ? "is-active" : ""}`,
         text: label,
         attr: { type: "button" },
       });
       btn.addEventListener("click", () => {
+        if (this.activeTab === k) return;
         this.activeTab = k;
         this.buildShell();
         this.renderBody();
       });
     }
 
-    // Model selector row (automatically lists shared collab-annotations API profiles!)
-    const modelBar = contentEl.createDiv({ cls: "sl-reader-model-bar" });
-    const profiles = this.actions.getBridge().getAvailableProfiles();
-    this.profileSelEl = modelBar.createEl("select", { cls: "sl-mini-select sl-model-select" });
-    if (profiles.length === 0) {
-      this.profileSelEl.createEl("option", { value: "", text: "未配置模型（点右侧设置）" });
-    } else {
-      for (const entry of profiles) {
-        const tag = entry.source === "shared" ? "[共享] " : "[本地] ";
-        const opt = this.profileSelEl.createEl("option", {
-          value: entry.profile.id,
-          text: `${tag}${entry.profile.name}`,
-        });
-        if (entry.profile.id === this.selectedProfileId) opt.selected = true;
-      }
-      if (!this.selectedProfileId && profiles[0]) {
-        this.selectedProfileId = profiles[0].profile.id;
-      }
-    }
-    this.profileSelEl.addEventListener("change", () => {
-      this.selectedProfileId = this.profileSelEl?.value ?? "";
-    });
+    const rightActs = header.createDiv({ cls: "sl-reader-header-right" });
 
-    const libBtn = modelBar.createEl("button", {
-      cls: "sl-tiny-icon-btn",
-      attr: { type: "button", title: "打开三栏文献管理台" },
+    const profiles = this.actions.getBridge().getAvailableProfiles();
+    if (!this.selectedProfileId && profiles[0]) {
+      this.selectedProfileId = profiles[0].profile.id;
+    }
+    const activeEntry = profiles.find((e) => e.profile.id === this.selectedProfileId) ?? profiles[0];
+
+    this.modelTriggerEl = rightActs.createEl("button", {
+      cls: "sl-model-menu-btn",
+      attr: { type: "button", title: "选择翻译与精读模型预设" },
+    });
+    this.modelTriggerEl.createSpan({
+      text: activeEntry
+        ? activeEntry.profile.name.length > 10
+          ? `${activeEntry.profile.name.slice(0, 10)}…`
+          : activeEntry.profile.name
+        : "模型",
+    });
+    const chev = this.modelTriggerEl.createSpan({ cls: "sl-chev" });
+    setIcon(chev, "chevron-down");
+    this.modelTriggerEl.addEventListener("click", (ev) => this.openModelMenu(ev));
+
+    const libBtn = rightActs.createEl("button", {
+      cls: "sl-icon-ghost sl-icon-sm",
+      attr: { type: "button", title: "打开文献管理台" },
     });
     setIcon(libBtn, "library");
     libBtn.addEventListener("click", () => void this.actions.onOpenLibrary());
 
-    const cfgBtn = modelBar.createEl("button", {
-      cls: "sl-tiny-icon-btn",
-      attr: { type: "button", title: "配置共享/本地模型 API" },
+    const cfgBtn = rightActs.createEl("button", {
+      cls: "sl-icon-ghost sl-icon-sm",
+      attr: { type: "button", title: "插件与共享模型设置" },
     });
     setIcon(cfgBtn, "settings");
     cfgBtn.addEventListener("click", () => this.actions.onOpenSettings());
 
     this.bodyEl = contentEl.createDiv({ cls: "sl-reader-body" });
+  }
+
+  private openModelMenu(ev: MouseEvent): void {
+    const profiles = this.actions.getBridge().getAvailableProfiles();
+    if (profiles.length === 0) {
+      this.actions.onOpenSettings();
+      return;
+    }
+    const menu = new Menu();
+    for (const entry of profiles) {
+      const tag = entry.source === "shared" ? "共享" : "本地";
+      menu.addItem((item) => {
+        item
+          .setTitle(`${entry.profile.name} · ${tag}`)
+          .setChecked(entry.profile.id === this.selectedProfileId)
+          .onClick(() => {
+            this.selectedProfileId = entry.profile.id;
+            this.buildShell();
+            this.renderBody();
+          });
+      });
+    }
+    menu.addSeparator();
+    menu.addItem((item) => {
+      item
+        .setTitle("管理模型预设…")
+        .setIcon("settings")
+        .onClick(() => this.actions.onOpenSettings());
+    });
+    menu.showAtMouseEvent(ev);
   }
 
   private renderBody(): void {
@@ -336,12 +368,21 @@ export class ScholarReaderPanelView extends ItemView {
         const head = card.createDiv({ cls: "sl-para-head" });
         head.createSpan({ cls: "sl-para-num", text: `P${idx + 1} · p.${pdfCtx.page}` });
         const quickAnnot = head.createEl("button", {
-          cls: "sl-inline-link",
-          text: "+ 批注本段",
-          attr: { type: "button" },
+          cls: "sl-para-annot-btn",
+          text: "+ 批注",
+          attr: { type: "button", title: "针对本段展开就地批注对话" },
         });
         quickAnnot.addEventListener("click", () => {
-          void this.openAnnotateFromBilingual(pdfCtx.pdfFile.path, pdfCtx.page, item, pair.zh, pair.en);
+          const r = quickAnnot.getBoundingClientRect();
+          void this.openAnnotateFromBilingual(
+            pdfCtx.pdfFile.path,
+            pdfCtx.page,
+            item,
+            pair.zh,
+            pair.en,
+            undefined,
+            { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
+          );
         });
 
         const zhDiv = card.createDiv({ cls: "sl-para-zh", text: pair.zh });
@@ -480,15 +521,15 @@ export class ScholarReaderPanelView extends ItemView {
 
     let style: CitationStyle = this.actions.getSettings().defaultCitationStyle;
     const bar = body.createDiv({ cls: "sl-reader-actions" });
-    const styleSel = bar.createEl("select", { cls: "sl-mini-select" });
-    (["apa7", "gbt7714", "ieee", "bibtex"] as CitationStyle[]).forEach((st) => {
-      const opt = styleSel.createEl("option", { value: st, text: CITATION_STYLE_LABELS[st] });
-      if (st === style) opt.selected = true;
+    const styleTrigger = bar.createEl("button", {
+      cls: "sl-btn",
+      text: `${CITATION_STYLE_LABELS[style]} ▾`,
+      attr: { type: "button", title: "切换引文格式" },
     });
 
     const copyAllBtn = bar.createEl("button", {
       cls: "sl-btn sl-btn-primary",
-      text: "复制全部参考文献",
+      text: "复制全部",
       attr: { type: "button" },
     });
 
@@ -515,9 +556,20 @@ export class ScholarReaderPanelView extends ItemView {
       }
     };
 
-    styleSel.addEventListener("change", () => {
-      style = styleSel.value as CitationStyle;
-      renderList();
+    styleTrigger.addEventListener("click", (ev) => {
+      const menu = new Menu();
+      (["apa7", "gbt7714", "ieee", "bibtex"] as CitationStyle[]).forEach((st) => {
+        menu.addItem((mi) => {
+          mi.setTitle(CITATION_STYLE_LABELS[st])
+            .setChecked(st === style)
+            .onClick(() => {
+              style = st;
+              styleTrigger.setText(`${CITATION_STYLE_LABELS[style]} ▾`);
+              renderList();
+            });
+        });
+      });
+      menu.showAtMouseEvent(ev);
     });
     copyAllBtn.addEventListener("click", async () => {
       if (matchedItems.length === 0) return;
@@ -555,7 +607,13 @@ export class ScholarReaderPanelView extends ItemView {
       const btn = doc.createElement("button");
       btn.type = "button";
       btn.className = "sl-reader-annot-float";
-      btn.textContent = "+ 写入协作批注";
+      btn.textContent = "+ 批注对话";
+      const capturedRect = {
+        left: rect.left,
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom,
+      };
       btn.addEventListener("mousedown", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
@@ -565,7 +623,15 @@ export class ScholarReaderPanelView extends ItemView {
         ev.stopPropagation();
         btn.remove();
         this.floatingAnnotBtn = null;
-        void this.openAnnotateFromBilingual(pdfPath, page, item, quote, extraContext, sourceTag);
+        void this.openAnnotateFromBilingual(
+          pdfPath,
+          page,
+          item,
+          quote,
+          extraContext,
+          sourceTag,
+          capturedRect
+        );
       });
 
       doc.body.appendChild(btn);
@@ -584,7 +650,8 @@ export class ScholarReaderPanelView extends ItemView {
     item: LiteratureItem | null,
     quote: string,
     extraContext: string,
-    sourceTag?: string
+    sourceTag?: string,
+    anchorRect?: { left: number; top: number; right: number; bottom: number }
   ): Promise<void> {
     let targetFilePath = item?.notePath;
     if (!targetFilePath && !pdfPath && item) {
@@ -600,6 +667,7 @@ export class ScholarReaderPanelView extends ItemView {
       sourceLabel: label,
       sourceTag: sourceTag ?? `PDF 双语译文 · p.${page}`,
       extraContext,
+      anchorRect,
     });
   }
 }
@@ -631,7 +699,7 @@ export class SelectionTranslateController {
     const onMouseUp = (ev: MouseEvent) => {
       if (ev.button !== 0) return;
       const targetEl = ev.target instanceof Element ? ev.target : (ev.target as Node | null)?.parentElement ?? null;
-      if (targetEl?.closest(".sl-trans-trigger, .sl-trans-popover, .ca-floating-trigger")) return;
+      if (targetEl?.closest(".sl-trans-trigger, .sl-trans-popover, .ca-floating-trigger, .ca-chat-popover")) return;
       if (!targetEl?.closest(".textLayer, .markdown-preview-view")) return;
       this.scheduleCheck(doc);
     };
@@ -809,6 +877,12 @@ export class SelectionTranslateController {
             : "划词学术译文",
           sourceTag: "学术划词译文",
           extraContext: context,
+          anchorRect: {
+            left: rect.left,
+            top: rect.top,
+            right: rect.right,
+            bottom: rect.bottom,
+          },
         });
       });
     } catch (err) {

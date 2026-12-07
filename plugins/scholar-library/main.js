@@ -2298,14 +2298,45 @@ var ScholarLibraryView = class extends import_obsidian3.ItemView {
     (0, import_obsidian3.setIcon)(searchIcon, "search");
     const searchInput = searchWrap.createEl("input", {
       cls: "sl-search-input",
-      attr: { type: "search", placeholder: "\u641C\u7D22\u6807\u9898\u3001\u4F5C\u8005\u3001\u671F\u520A\u3001DOI\u3001\u6807\u7B7E\u6216 CiteKey\u2026" }
+      attr: { type: "search", placeholder: "\u641C\u7D22\u6807\u9898\u3001\u4F5C\u8005\u3001\u671F\u520A\u3001DOI \u6216\u6807\u7B7E\u2026" }
     });
     searchInput.value = this.searchQuery;
     searchInput.addEventListener("input", () => {
       this.searchQuery = searchInput.value.trim().toLowerCase();
       this.renderCenterTable();
     });
-    const addBtn = this.makeBarBtn(topBar, "plus", "\u5BFC\u5165\u6587\u732E", "mod-cta");
+    this.countLabelEl = topBar.createSpan({ cls: "sl-count-label", text: "0 \u7BC7" });
+    const topRight = topBar.createDiv({ cls: "sl-topbar-actions" });
+    const readerBtn = topRight.createEl("button", {
+      cls: "sl-icon-ghost",
+      attr: { type: "button", title: "\u6253\u5F00\u4F34\u8BFB\u4E0E\u53CC\u8BED\u7FFB\u8BD1\u9762\u677F" }
+    });
+    (0, import_obsidian3.setIcon)(readerBtn, "languages");
+    readerBtn.addEventListener("click", () => {
+      const cur = this.selectedId ? this.actions.getStore().getItemById(this.selectedId) : void 0;
+      void this.actions.onOpenReaderPanel(cur);
+    });
+    const colsBtn = topRight.createEl("button", {
+      cls: "sl-icon-ghost",
+      attr: { type: "button", title: "\u914D\u7F6E\u8868\u683C\u663E\u793A\u5217" }
+    });
+    (0, import_obsidian3.setIcon)(colsBtn, "columns-3");
+    colsBtn.addEventListener("click", (ev) => this.openColumnMenu(ev));
+    const statsBtn = topRight.createEl("button", {
+      cls: "sl-icon-ghost",
+      attr: { type: "button", title: "\u9605\u8BFB\u7EDF\u8BA1" }
+    });
+    (0, import_obsidian3.setIcon)(statsBtn, "bar-chart-3");
+    statsBtn.addEventListener("click", () => {
+      new ReadingStatsModal(this.app, this.actions.getStore().getAllItems()).open();
+    });
+    const moreBtn = topRight.createEl("button", {
+      cls: "sl-icon-ghost",
+      attr: { type: "button", title: "\u66F4\u591A\u5165\u5E93\u4E0E\u540C\u6B65\u64CD\u4F5C" }
+    });
+    (0, import_obsidian3.setIcon)(moreBtn, "more-horizontal");
+    moreBtn.addEventListener("click", (ev) => this.openTopMoreMenu(ev));
+    const addBtn = this.makeBarBtn(topRight, "plus", "\u5BFC\u5165", "sl-btn-primary-mono");
     addBtn.addEventListener("click", () => {
       const colId = this.filterMode.type === "collection" ? this.filterMode.id : void 0;
       new ImportLiteratureModal(
@@ -2316,38 +2347,6 @@ var ScholarLibraryView = class extends import_obsidian3.ItemView {
         colId
       ).open();
     });
-    const zotBtn = this.makeBarBtn(topBar, "refresh-ccw", "\u540C\u6B65 Zotero");
-    zotBtn.addEventListener("click", () => {
-      new ImportLiteratureModal(
-        this.app,
-        this.actions.getStore(),
-        this.actions.getSettings(),
-        "zotero"
-      ).open();
-    });
-    const scanBtn = this.makeBarBtn(topBar, "folder-search", "\u626B\u63CF PDF");
-    scanBtn.addEventListener("click", () => {
-      new ImportLiteratureModal(
-        this.app,
-        this.actions.getStore(),
-        this.actions.getSettings(),
-        "scan-pdf"
-      ).open();
-    });
-    const rankBtn = this.makeBarBtn(topBar, "award", "\u5237\u5206\u533A");
-    rankBtn.addEventListener("click", () => void this.batchRefreshRanks(this.getFilteredItems()));
-    const colsBtn = this.makeBarBtn(topBar, "columns-3", "\u5217\u663E\u793A");
-    colsBtn.addEventListener("click", (ev) => this.openColumnMenu(ev));
-    const statsBtn = this.makeBarBtn(topBar, "bar-chart-3", "\u7EDF\u8BA1");
-    statsBtn.addEventListener("click", () => {
-      new ReadingStatsModal(this.app, this.actions.getStore().getAllItems()).open();
-    });
-    const readerBtn = this.makeBarBtn(topBar, "languages", "\u4F34\u8BFB\u9762\u677F");
-    readerBtn.addEventListener("click", () => {
-      const cur = this.selectedId ? this.actions.getStore().getItemById(this.selectedId) : void 0;
-      void this.actions.onOpenReaderPanel(cur);
-    });
-    this.countLabelEl = topBar.createSpan({ cls: "sl-count-label", text: "0 \u7BC7" });
     const body = contentEl.createDiv({ cls: "sl-three-pane" });
     this.leftEl = body.createDiv({ cls: "sl-pane-left" });
     const centerPane = body.createDiv({ cls: "sl-pane-center" });
@@ -2364,6 +2363,34 @@ var ScholarLibraryView = class extends import_obsidian3.ItemView {
     (0, import_obsidian3.setIcon)(ic, icon);
     btn.createSpan({ text });
     return btn;
+  }
+  openTopMoreMenu(ev) {
+    const menu = new import_obsidian3.Menu();
+    menu.addItem((item) => {
+      item.setTitle("\u540C\u6B65 Zotero \u6587\u732E\u5E93\u2026").setIcon("refresh-ccw").onClick(() => {
+        new ImportLiteratureModal(
+          this.app,
+          this.actions.getStore(),
+          this.actions.getSettings(),
+          "zotero"
+        ).open();
+      });
+    });
+    menu.addItem((item) => {
+      item.setTitle("\u626B\u63CF\u672C\u5730\u76EE\u5F55 PDF \u5165\u5E93\u2026").setIcon("folder-search").onClick(() => {
+        new ImportLiteratureModal(
+          this.app,
+          this.actions.getStore(),
+          this.actions.getSettings(),
+          "scan-pdf"
+        ).open();
+      });
+    });
+    menu.addSeparator();
+    menu.addItem((item) => {
+      item.setTitle("\u6279\u91CF\u5237\u65B0\u5F53\u524D\u89C6\u56FE\u671F\u520A\u5206\u533A\u4E0E IF").setIcon("award").onClick(() => void this.batchRefreshRanks(this.getFilteredItems()));
+    });
+    menu.showAtMouseEvent(ev);
   }
   openColumnMenu(ev) {
     const menu = new import_obsidian3.Menu();
@@ -2584,31 +2611,50 @@ var ScholarLibraryView = class extends import_obsidian3.ItemView {
     const store = this.actions.getStore();
     const selectedItems = ids.map((id) => store.getItemById(id)).filter((x) => !!x);
     bar.createSpan({ cls: "sl-batch-count", text: `\u5DF2\u9009 ${selectedItems.length} \u7BC7` });
-    const colSel = bar.createEl("select", { cls: "sl-mini-select" });
-    colSel.createEl("option", { value: "", text: "\u79FB\u5165\u6536\u85CF\u5939\u2026" });
-    for (const c of store.getCollections()) {
-      colSel.createEl("option", { value: c.id, text: c.name });
-    }
-    colSel.addEventListener("change", () => {
-      if (!colSel.value) return;
-      for (const it of selectedItems) {
-        if (!it.collections.includes(colSel.value)) {
-          store.updateItem(it.id, { collections: [...it.collections, colSel.value] });
-        }
-      }
-      new import_obsidian3.Notice(`\u5DF2\u5C06 ${selectedItems.length} \u7BC7\u6587\u732E\u52A0\u5165\u6536\u85CF\u5939\u3002`);
+    const colTrigger = bar.createEl("button", {
+      cls: "sl-btn",
+      text: "\u79FB\u5165\u6536\u85CF\u5939 \u25BE",
+      attr: { type: "button" }
     });
-    const stSel = bar.createEl("select", { cls: "sl-mini-select" });
-    stSel.createEl("option", { value: "", text: "\u6539\u9605\u8BFB\u72B6\u6001\u2026" });
-    ["unread", "skimming", "reading", "deep", "synthesized"].forEach((st) => {
-      stSel.createEl("option", { value: st, text: READING_STATUS_LABELS[st] });
-    });
-    stSel.addEventListener("change", () => {
-      if (!stSel.value) return;
-      for (const it of selectedItems) {
-        store.updateItem(it.id, { status: stSel.value });
+    colTrigger.addEventListener("click", (ev) => {
+      const cols = store.getCollections();
+      if (cols.length === 0) {
+        new import_obsidian3.Notice("\u8BF7\u5148\u5728\u5DE6\u4FA7\u680F\u65B0\u5EFA\u6536\u85CF\u5939\u3002");
+        return;
       }
-      new import_obsidian3.Notice(`\u5DF2\u66F4\u65B0 ${selectedItems.length} \u7BC7\u6587\u732E\u9605\u8BFB\u72B6\u6001\u3002`);
+      const menu = new import_obsidian3.Menu();
+      for (const c of cols) {
+        menu.addItem((mi) => {
+          mi.setTitle(c.name).onClick(() => {
+            for (const it of selectedItems) {
+              if (!it.collections.includes(c.id)) {
+                store.updateItem(it.id, { collections: [...it.collections, c.id] });
+              }
+            }
+            new import_obsidian3.Notice(`\u5DF2\u5C06 ${selectedItems.length} \u7BC7\u6587\u732E\u52A0\u5165\u300C${c.name}\u300D\u3002`);
+          });
+        });
+      }
+      menu.showAtMouseEvent(ev);
+    });
+    const stTrigger = bar.createEl("button", {
+      cls: "sl-btn",
+      text: "\u9605\u8BFB\u72B6\u6001 \u25BE",
+      attr: { type: "button" }
+    });
+    stTrigger.addEventListener("click", (ev) => {
+      const menu = new import_obsidian3.Menu();
+      ["unread", "skimming", "reading", "deep", "synthesized"].forEach((st) => {
+        menu.addItem((mi) => {
+          mi.setTitle(READING_STATUS_LABELS[st]).onClick(() => {
+            for (const it of selectedItems) {
+              store.updateItem(it.id, { status: st });
+            }
+            new import_obsidian3.Notice(`\u5DF2\u66F4\u65B0 ${selectedItems.length} \u7BC7\u6587\u732E\u9605\u8BFB\u72B6\u6001\u3002`);
+          });
+        });
+      });
+      menu.showAtMouseEvent(ev);
     });
     const copyApaBtn = bar.createEl("button", { cls: "sl-btn", text: "\u590D\u5236 APA7", attr: { type: "button" } });
     copyApaBtn.addEventListener("click", async () => {
@@ -2915,15 +2961,22 @@ var ScholarLibraryView = class extends import_obsidian3.ItemView {
     );
     const stRow = body.createDiv({ cls: "sl-field" });
     stRow.createSpan({ cls: "sl-field-label", text: "\u9605\u8BFB\u72B6\u6001" });
-    const stSel = stRow.createEl("select", { cls: "sl-field-input" });
-    ["unread", "skimming", "reading", "deep", "synthesized"].forEach((st) => {
-      const opt = stSel.createEl("option", { value: st, text: READING_STATUS_LABELS[st] });
-      if (st === item.status) opt.selected = true;
+    const stBtn = stRow.createEl("button", {
+      cls: "sl-field-menu-btn",
+      attr: { type: "button" }
     });
-    stSel.addEventListener(
-      "change",
-      () => store.updateItem(item.id, { status: stSel.value })
-    );
+    stBtn.createSpan({ text: READING_STATUS_LABELS[item.status] });
+    const stChev = stBtn.createSpan({ cls: "sl-chev" });
+    (0, import_obsidian3.setIcon)(stChev, "chevron-down");
+    stBtn.addEventListener("click", (ev) => {
+      const menu = new import_obsidian3.Menu();
+      ["unread", "skimming", "reading", "deep", "synthesized"].forEach((st) => {
+        menu.addItem((mi) => {
+          mi.setTitle(READING_STATUS_LABELS[st]).setChecked(st === item.status).onClick(() => store.updateItem(item.id, { status: st }));
+        });
+      });
+      menu.showAtMouseEvent(ev);
+    });
     const absSection = body.createDiv({ cls: "sl-abs-section" });
     const absBar = absSection.createDiv({ cls: "sl-abs-bar" });
     absBar.createSpan({ cls: "sl-field-label", text: "\u6458\u8981\uFF08\u5212\u8BCD\u53EF\u76F4\u63A5\u6253\u6279\u6CE8\uFF09" });
@@ -2969,15 +3022,17 @@ var ScholarLibraryView = class extends import_obsidian3.ItemView {
   attachSelectionAnnotateButton(box, item, sourceTag) {
     box.addEventListener("mouseup", () => {
       const sel = box.ownerDocument.getSelection();
-      if (!sel || sel.isCollapsed) return;
+      if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
       const quote = sel.toString().trim();
       if (quote.length < 2) return;
       if (!box.contains(sel.anchorNode)) return;
+      const r = sel.getRangeAt(0).getBoundingClientRect();
+      const anchorRect = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
       const existing = box.parentElement?.querySelector(".sl-inline-annotate-pill");
       existing?.remove();
       const pill = box.parentElement?.createEl("button", {
         cls: "sl-inline-annotate-pill",
-        text: "+ \u5C06\u9009\u4E2D\u5185\u5BB9\u5199\u5165\u534F\u4F5C\u6279\u6CE8",
+        text: "+ \u5C31\u5730\u6279\u6CE8\u5BF9\u8BDD",
         attr: { type: "button" }
       });
       if (!pill) return;
@@ -2996,7 +3051,8 @@ var ScholarLibraryView = class extends import_obsidian3.ItemView {
           quote,
           sourceLabel: `${item.title.slice(0, 36)} \xB7 ${sourceTag}`,
           sourceTag,
-          extraContext: item.abstract ?? item.title
+          extraContext: item.abstract ?? item.title,
+          anchorRect
         });
       });
     });
@@ -3203,7 +3259,7 @@ var ScholarReaderPanelView = class extends import_obsidian4.ItemView {
   focusedItem = null;
   busy = false;
   bodyEl;
-  profileSelEl = null;
+  modelTriggerEl = null;
   floatingAnnotBtn = null;
   constructor(leaf, actions) {
     super(leaf);
@@ -3238,59 +3294,78 @@ var ScholarReaderPanelView = class extends import_obsidian4.ItemView {
     const { contentEl } = this;
     contentEl.empty();
     contentEl.addClass("sl-reader-sidebar");
-    const top = contentEl.createDiv({ cls: "sl-reader-top" });
-    const seg = top.createDiv({ cls: "sl-segmented" });
+    const header = contentEl.createDiv({ cls: "sl-reader-header" });
+    const tabsEl = header.createDiv({ cls: "sl-reader-tabs" });
     const tabs = [
-      ["bilingual", "\u53CC\u8BED\u5BF9\u7167"],
-      ["breakdown", "AI \u7CBE\u8BFB"],
-      ["bib", "\u672C\u6587\u5F15\u6587"]
+      ["bilingual", "\u53CC\u8BED"],
+      ["breakdown", "\u7CBE\u8BFB"],
+      ["bib", "\u5F15\u6587"]
     ];
     for (const [k, label] of tabs) {
-      const btn = seg.createEl("button", {
-        cls: `sl-seg-btn ${this.activeTab === k ? "is-active" : ""}`,
+      const btn = tabsEl.createEl("button", {
+        cls: `sl-reader-tab ${this.activeTab === k ? "is-active" : ""}`,
         text: label,
         attr: { type: "button" }
       });
       btn.addEventListener("click", () => {
+        if (this.activeTab === k) return;
         this.activeTab = k;
         this.buildShell();
         this.renderBody();
       });
     }
-    const modelBar = contentEl.createDiv({ cls: "sl-reader-model-bar" });
+    const rightActs = header.createDiv({ cls: "sl-reader-header-right" });
     const profiles = this.actions.getBridge().getAvailableProfiles();
-    this.profileSelEl = modelBar.createEl("select", { cls: "sl-mini-select sl-model-select" });
-    if (profiles.length === 0) {
-      this.profileSelEl.createEl("option", { value: "", text: "\u672A\u914D\u7F6E\u6A21\u578B\uFF08\u70B9\u53F3\u4FA7\u8BBE\u7F6E\uFF09" });
-    } else {
-      for (const entry of profiles) {
-        const tag = entry.source === "shared" ? "[\u5171\u4EAB] " : "[\u672C\u5730] ";
-        const opt = this.profileSelEl.createEl("option", {
-          value: entry.profile.id,
-          text: `${tag}${entry.profile.name}`
-        });
-        if (entry.profile.id === this.selectedProfileId) opt.selected = true;
-      }
-      if (!this.selectedProfileId && profiles[0]) {
-        this.selectedProfileId = profiles[0].profile.id;
-      }
+    if (!this.selectedProfileId && profiles[0]) {
+      this.selectedProfileId = profiles[0].profile.id;
     }
-    this.profileSelEl.addEventListener("change", () => {
-      this.selectedProfileId = this.profileSelEl?.value ?? "";
+    const activeEntry = profiles.find((e) => e.profile.id === this.selectedProfileId) ?? profiles[0];
+    this.modelTriggerEl = rightActs.createEl("button", {
+      cls: "sl-model-menu-btn",
+      attr: { type: "button", title: "\u9009\u62E9\u7FFB\u8BD1\u4E0E\u7CBE\u8BFB\u6A21\u578B\u9884\u8BBE" }
     });
-    const libBtn = modelBar.createEl("button", {
-      cls: "sl-tiny-icon-btn",
-      attr: { type: "button", title: "\u6253\u5F00\u4E09\u680F\u6587\u732E\u7BA1\u7406\u53F0" }
+    this.modelTriggerEl.createSpan({
+      text: activeEntry ? activeEntry.profile.name.length > 10 ? `${activeEntry.profile.name.slice(0, 10)}\u2026` : activeEntry.profile.name : "\u6A21\u578B"
+    });
+    const chev = this.modelTriggerEl.createSpan({ cls: "sl-chev" });
+    (0, import_obsidian4.setIcon)(chev, "chevron-down");
+    this.modelTriggerEl.addEventListener("click", (ev) => this.openModelMenu(ev));
+    const libBtn = rightActs.createEl("button", {
+      cls: "sl-icon-ghost sl-icon-sm",
+      attr: { type: "button", title: "\u6253\u5F00\u6587\u732E\u7BA1\u7406\u53F0" }
     });
     (0, import_obsidian4.setIcon)(libBtn, "library");
     libBtn.addEventListener("click", () => void this.actions.onOpenLibrary());
-    const cfgBtn = modelBar.createEl("button", {
-      cls: "sl-tiny-icon-btn",
-      attr: { type: "button", title: "\u914D\u7F6E\u5171\u4EAB/\u672C\u5730\u6A21\u578B API" }
+    const cfgBtn = rightActs.createEl("button", {
+      cls: "sl-icon-ghost sl-icon-sm",
+      attr: { type: "button", title: "\u63D2\u4EF6\u4E0E\u5171\u4EAB\u6A21\u578B\u8BBE\u7F6E" }
     });
     (0, import_obsidian4.setIcon)(cfgBtn, "settings");
     cfgBtn.addEventListener("click", () => this.actions.onOpenSettings());
     this.bodyEl = contentEl.createDiv({ cls: "sl-reader-body" });
+  }
+  openModelMenu(ev) {
+    const profiles = this.actions.getBridge().getAvailableProfiles();
+    if (profiles.length === 0) {
+      this.actions.onOpenSettings();
+      return;
+    }
+    const menu = new import_obsidian4.Menu();
+    for (const entry of profiles) {
+      const tag = entry.source === "shared" ? "\u5171\u4EAB" : "\u672C\u5730";
+      menu.addItem((item) => {
+        item.setTitle(`${entry.profile.name} \xB7 ${tag}`).setChecked(entry.profile.id === this.selectedProfileId).onClick(() => {
+          this.selectedProfileId = entry.profile.id;
+          this.buildShell();
+          this.renderBody();
+        });
+      });
+    }
+    menu.addSeparator();
+    menu.addItem((item) => {
+      item.setTitle("\u7BA1\u7406\u6A21\u578B\u9884\u8BBE\u2026").setIcon("settings").onClick(() => this.actions.onOpenSettings());
+    });
+    menu.showAtMouseEvent(ev);
   }
   renderBody() {
     if (!this.bodyEl) return;
@@ -3381,12 +3456,21 @@ var ScholarReaderPanelView = class extends import_obsidian4.ItemView {
         const head = card.createDiv({ cls: "sl-para-head" });
         head.createSpan({ cls: "sl-para-num", text: `P${idx + 1} \xB7 p.${pdfCtx.page}` });
         const quickAnnot = head.createEl("button", {
-          cls: "sl-inline-link",
-          text: "+ \u6279\u6CE8\u672C\u6BB5",
-          attr: { type: "button" }
+          cls: "sl-para-annot-btn",
+          text: "+ \u6279\u6CE8",
+          attr: { type: "button", title: "\u9488\u5BF9\u672C\u6BB5\u5C55\u5F00\u5C31\u5730\u6279\u6CE8\u5BF9\u8BDD" }
         });
         quickAnnot.addEventListener("click", () => {
-          void this.openAnnotateFromBilingual(pdfCtx.pdfFile.path, pdfCtx.page, item, pair.zh, pair.en);
+          const r = quickAnnot.getBoundingClientRect();
+          void this.openAnnotateFromBilingual(
+            pdfCtx.pdfFile.path,
+            pdfCtx.page,
+            item,
+            pair.zh,
+            pair.en,
+            void 0,
+            { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
+          );
         });
         const zhDiv = card.createDiv({ cls: "sl-para-zh", text: pair.zh });
         const enDetails = card.createEl("details", { cls: "sl-para-en-details" });
@@ -3508,14 +3592,14 @@ var ScholarReaderPanelView = class extends import_obsidian4.ItemView {
     body.createDiv({ cls: "sl-reader-file", text: `\u6587\u7A3F\uFF1A${mdView.file.basename}\uFF08\u8BC6\u522B ${keys.length} \u5904\u5F15\u6587\uFF09` });
     let style = this.actions.getSettings().defaultCitationStyle;
     const bar = body.createDiv({ cls: "sl-reader-actions" });
-    const styleSel = bar.createEl("select", { cls: "sl-mini-select" });
-    ["apa7", "gbt7714", "ieee", "bibtex"].forEach((st) => {
-      const opt = styleSel.createEl("option", { value: st, text: CITATION_STYLE_LABELS[st] });
-      if (st === style) opt.selected = true;
+    const styleTrigger = bar.createEl("button", {
+      cls: "sl-btn",
+      text: `${CITATION_STYLE_LABELS[style]} \u25BE`,
+      attr: { type: "button", title: "\u5207\u6362\u5F15\u6587\u683C\u5F0F" }
     });
     const copyAllBtn = bar.createEl("button", {
       cls: "sl-btn sl-btn-primary",
-      text: "\u590D\u5236\u5168\u90E8\u53C2\u8003\u6587\u732E",
+      text: "\u590D\u5236\u5168\u90E8",
       attr: { type: "button" }
     });
     const listEl = body.createDiv({ cls: "sl-bib-list" });
@@ -3540,9 +3624,18 @@ var ScholarReaderPanelView = class extends import_obsidian4.ItemView {
         });
       }
     };
-    styleSel.addEventListener("change", () => {
-      style = styleSel.value;
-      renderList();
+    styleTrigger.addEventListener("click", (ev) => {
+      const menu = new import_obsidian4.Menu();
+      ["apa7", "gbt7714", "ieee", "bibtex"].forEach((st) => {
+        menu.addItem((mi) => {
+          mi.setTitle(CITATION_STYLE_LABELS[st]).setChecked(st === style).onClick(() => {
+            style = st;
+            styleTrigger.setText(`${CITATION_STYLE_LABELS[style]} \u25BE`);
+            renderList();
+          });
+        });
+      });
+      menu.showAtMouseEvent(ev);
     });
     copyAllBtn.addEventListener("click", async () => {
       if (matchedItems.length === 0) return;
@@ -3566,7 +3659,13 @@ var ScholarReaderPanelView = class extends import_obsidian4.ItemView {
       const btn = doc.createElement("button");
       btn.type = "button";
       btn.className = "sl-reader-annot-float";
-      btn.textContent = "+ \u5199\u5165\u534F\u4F5C\u6279\u6CE8";
+      btn.textContent = "+ \u6279\u6CE8\u5BF9\u8BDD";
+      const capturedRect = {
+        left: rect.left,
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom
+      };
       btn.addEventListener("mousedown", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
@@ -3576,7 +3675,15 @@ var ScholarReaderPanelView = class extends import_obsidian4.ItemView {
         ev.stopPropagation();
         btn.remove();
         this.floatingAnnotBtn = null;
-        void this.openAnnotateFromBilingual(pdfPath, page, item, quote, extraContext, sourceTag);
+        void this.openAnnotateFromBilingual(
+          pdfPath,
+          page,
+          item,
+          quote,
+          extraContext,
+          sourceTag,
+          capturedRect
+        );
       });
       doc.body.appendChild(btn);
       const win = doc.defaultView ?? window;
@@ -3587,7 +3694,7 @@ var ScholarReaderPanelView = class extends import_obsidian4.ItemView {
       this.floatingAnnotBtn = btn;
     });
   }
-  async openAnnotateFromBilingual(pdfPath, page, item, quote, extraContext, sourceTag) {
+  async openAnnotateFromBilingual(pdfPath, page, item, quote, extraContext, sourceTag, anchorRect) {
     let targetFilePath = item?.notePath;
     if (!targetFilePath && !pdfPath && item) {
       const f = await this.actions.getStore().ensureLiteratureNote(item);
@@ -3601,7 +3708,8 @@ var ScholarReaderPanelView = class extends import_obsidian4.ItemView {
       quote,
       sourceLabel: label,
       sourceTag: sourceTag ?? `PDF \u53CC\u8BED\u8BD1\u6587 \xB7 p.${page}`,
-      extraContext
+      extraContext,
+      anchorRect
     });
   }
 };
@@ -3622,7 +3730,7 @@ var SelectionTranslateController = class {
     const onMouseUp = (ev) => {
       if (ev.button !== 0) return;
       const targetEl = ev.target instanceof Element ? ev.target : ev.target?.parentElement ?? null;
-      if (targetEl?.closest(".sl-trans-trigger, .sl-trans-popover, .ca-floating-trigger")) return;
+      if (targetEl?.closest(".sl-trans-trigger, .sl-trans-popover, .ca-floating-trigger, .ca-chat-popover")) return;
       if (!targetEl?.closest(".textLayer, .markdown-preview-view")) return;
       this.scheduleCheck(doc);
     };
@@ -3764,7 +3872,13 @@ var SelectionTranslateController = class {
 \u8BD1\u6587\uFF1A${translated}`,
           sourceLabel: pdfInfo.pdfPath ? `${pdfInfo.pdfPath.split("/").pop()} \xB7 \u5212\u8BCD\u8BD1\u6587 p.${pdfInfo.page ?? 1}` : "\u5212\u8BCD\u5B66\u672F\u8BD1\u6587",
           sourceTag: "\u5B66\u672F\u5212\u8BCD\u8BD1\u6587",
-          extraContext: context
+          extraContext: context,
+          anchorRect: {
+            left: rect.left,
+            top: rect.top,
+            right: rect.right,
+            bottom: rect.bottom
+          }
         });
       });
     } catch (err) {

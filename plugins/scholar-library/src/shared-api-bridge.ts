@@ -20,6 +20,7 @@ interface CollabExternalAnnotationRequest {
   sourceTag?: string;
   extraContext?: string;
   defaultCategory?: "question" | "correction" | "idea" | "evidence" | "rewrite";
+  anchorRect?: { left: number; top: number; right: number; bottom: number };
 }
 
 interface CollabPublicApiLike {

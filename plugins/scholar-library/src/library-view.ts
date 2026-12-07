@@ -101,7 +101,7 @@ export class ScholarLibraryView extends ItemView {
     contentEl.empty();
     contentEl.addClass("sl-workbench-root");
 
-    // Top global toolbar
+    // Calm single-row Linear x Notion topbar
     const topBar = contentEl.createDiv({ cls: "sl-topbar" });
 
     const searchWrap = topBar.createDiv({ cls: "sl-search-wrap" });
@@ -109,7 +109,7 @@ export class ScholarLibraryView extends ItemView {
     setIcon(searchIcon, "search");
     const searchInput = searchWrap.createEl("input", {
       cls: "sl-search-input",
-      attr: { type: "search", placeholder: "搜索标题、作者、期刊、DOI、标签或 CiteKey…" },
+      attr: { type: "search", placeholder: "搜索标题、作者、期刊、DOI 或标签…" },
     });
     searchInput.value = this.searchQuery;
     searchInput.addEventListener("input", () => {
@@ -117,7 +117,44 @@ export class ScholarLibraryView extends ItemView {
       this.renderCenterTable();
     });
 
-    const addBtn = this.makeBarBtn(topBar, "plus", "导入文献", "mod-cta");
+    this.countLabelEl = topBar.createSpan({ cls: "sl-count-label", text: "0 篇" });
+
+    const topRight = topBar.createDiv({ cls: "sl-topbar-actions" });
+
+    const readerBtn = topRight.createEl("button", {
+      cls: "sl-icon-ghost",
+      attr: { type: "button", title: "打开伴读与双语翻译面板" },
+    });
+    setIcon(readerBtn, "languages");
+    readerBtn.addEventListener("click", () => {
+      const cur = this.selectedId ? this.actions.getStore().getItemById(this.selectedId) : undefined;
+      void this.actions.onOpenReaderPanel(cur);
+    });
+
+    const colsBtn = topRight.createEl("button", {
+      cls: "sl-icon-ghost",
+      attr: { type: "button", title: "配置表格显示列" },
+    });
+    setIcon(colsBtn, "columns-3");
+    colsBtn.addEventListener("click", (ev) => this.openColumnMenu(ev));
+
+    const statsBtn = topRight.createEl("button", {
+      cls: "sl-icon-ghost",
+      attr: { type: "button", title: "阅读统计" },
+    });
+    setIcon(statsBtn, "bar-chart-3");
+    statsBtn.addEventListener("click", () => {
+      new ReadingStatsModal(this.app, this.actions.getStore().getAllItems()).open();
+    });
+
+    const moreBtn = topRight.createEl("button", {
+      cls: "sl-icon-ghost",
+      attr: { type: "button", title: "更多入库与同步操作" },
+    });
+    setIcon(moreBtn, "more-horizontal");
+    moreBtn.addEventListener("click", (ev) => this.openTopMoreMenu(ev));
+
+    const addBtn = this.makeBarBtn(topRight, "plus", "导入", "sl-btn-primary-mono");
     addBtn.addEventListener("click", () => {
       const colId = this.filterMode.type === "collection" ? this.filterMode.id : undefined;
       new ImportLiteratureModal(
@@ -128,45 +165,6 @@ export class ScholarLibraryView extends ItemView {
         colId
       ).open();
     });
-
-    const zotBtn = this.makeBarBtn(topBar, "refresh-ccw", "同步 Zotero");
-    zotBtn.addEventListener("click", () => {
-      new ImportLiteratureModal(
-        this.app,
-        this.actions.getStore(),
-        this.actions.getSettings(),
-        "zotero"
-      ).open();
-    });
-
-    const scanBtn = this.makeBarBtn(topBar, "folder-search", "扫描 PDF");
-    scanBtn.addEventListener("click", () => {
-      new ImportLiteratureModal(
-        this.app,
-        this.actions.getStore(),
-        this.actions.getSettings(),
-        "scan-pdf"
-      ).open();
-    });
-
-    const rankBtn = this.makeBarBtn(topBar, "award", "刷分区");
-    rankBtn.addEventListener("click", () => void this.batchRefreshRanks(this.getFilteredItems()));
-
-    const colsBtn = this.makeBarBtn(topBar, "columns-3", "列显示");
-    colsBtn.addEventListener("click", (ev) => this.openColumnMenu(ev));
-
-    const statsBtn = this.makeBarBtn(topBar, "bar-chart-3", "统计");
-    statsBtn.addEventListener("click", () => {
-      new ReadingStatsModal(this.app, this.actions.getStore().getAllItems()).open();
-    });
-
-    const readerBtn = this.makeBarBtn(topBar, "languages", "伴读面板");
-    readerBtn.addEventListener("click", () => {
-      const cur = this.selectedId ? this.actions.getStore().getItemById(this.selectedId) : undefined;
-      void this.actions.onOpenReaderPanel(cur);
-    });
-
-    this.countLabelEl = topBar.createSpan({ cls: "sl-count-label", text: "0 篇" });
 
     // Three-pane body
     const body = contentEl.createDiv({ cls: "sl-three-pane" });
@@ -188,6 +186,44 @@ export class ScholarLibraryView extends ItemView {
     setIcon(ic, icon);
     btn.createSpan({ text });
     return btn;
+  }
+
+  private openTopMoreMenu(ev: MouseEvent): void {
+    const menu = new Menu();
+    menu.addItem((item) => {
+      item
+        .setTitle("同步 Zotero 文献库…")
+        .setIcon("refresh-ccw")
+        .onClick(() => {
+          new ImportLiteratureModal(
+            this.app,
+            this.actions.getStore(),
+            this.actions.getSettings(),
+            "zotero"
+          ).open();
+        });
+    });
+    menu.addItem((item) => {
+      item
+        .setTitle("扫描本地目录 PDF 入库…")
+        .setIcon("folder-search")
+        .onClick(() => {
+          new ImportLiteratureModal(
+            this.app,
+            this.actions.getStore(),
+            this.actions.getSettings(),
+            "scan-pdf"
+          ).open();
+        });
+    });
+    menu.addSeparator();
+    menu.addItem((item) => {
+      item
+        .setTitle("批量刷新当前视图期刊分区与 IF")
+        .setIcon("award")
+        .onClick(() => void this.batchRefreshRanks(this.getFilteredItems()));
+    });
+    menu.showAtMouseEvent(ev);
   }
 
   private openColumnMenu(ev: MouseEvent): void {
@@ -450,32 +486,51 @@ export class ScholarLibraryView extends ItemView {
 
     bar.createSpan({ cls: "sl-batch-count", text: `已选 ${selectedItems.length} 篇` });
 
-    const colSel = bar.createEl("select", { cls: "sl-mini-select" });
-    colSel.createEl("option", { value: "", text: "移入收藏夹…" });
-    for (const c of store.getCollections()) {
-      colSel.createEl("option", { value: c.id, text: c.name });
-    }
-    colSel.addEventListener("change", () => {
-      if (!colSel.value) return;
-      for (const it of selectedItems) {
-        if (!it.collections.includes(colSel.value)) {
-          store.updateItem(it.id, { collections: [...it.collections, colSel.value] });
-        }
+    const colTrigger = bar.createEl("button", {
+      cls: "sl-btn",
+      text: "移入收藏夹 ▾",
+      attr: { type: "button" },
+    });
+    colTrigger.addEventListener("click", (ev) => {
+      const cols = store.getCollections();
+      if (cols.length === 0) {
+        new Notice("请先在左侧栏新建收藏夹。");
+        return;
       }
-      new Notice(`已将 ${selectedItems.length} 篇文献加入收藏夹。`);
+      const menu = new Menu();
+      for (const c of cols) {
+        menu.addItem((mi) => {
+          mi.setTitle(c.name).onClick(() => {
+            for (const it of selectedItems) {
+              if (!it.collections.includes(c.id)) {
+                store.updateItem(it.id, { collections: [...it.collections, c.id] });
+              }
+            }
+            new Notice(`已将 ${selectedItems.length} 篇文献加入「${c.name}」。`);
+          });
+        });
+      }
+      menu.showAtMouseEvent(ev);
     });
 
-    const stSel = bar.createEl("select", { cls: "sl-mini-select" });
-    stSel.createEl("option", { value: "", text: "改阅读状态…" });
-    (["unread", "skimming", "reading", "deep", "synthesized"] as ReadingStatus[]).forEach((st) => {
-      stSel.createEl("option", { value: st, text: READING_STATUS_LABELS[st] });
+    const stTrigger = bar.createEl("button", {
+      cls: "sl-btn",
+      text: "阅读状态 ▾",
+      attr: { type: "button" },
     });
-    stSel.addEventListener("change", () => {
-      if (!stSel.value) return;
-      for (const it of selectedItems) {
-        store.updateItem(it.id, { status: stSel.value as ReadingStatus });
-      }
-      new Notice(`已更新 ${selectedItems.length} 篇文献阅读状态。`);
+    stTrigger.addEventListener("click", (ev) => {
+      const menu = new Menu();
+      (["unread", "skimming", "reading", "deep", "synthesized"] as ReadingStatus[]).forEach((st) => {
+        menu.addItem((mi) => {
+          mi.setTitle(READING_STATUS_LABELS[st]).onClick(() => {
+            for (const it of selectedItems) {
+              store.updateItem(it.id, { status: st });
+            }
+            new Notice(`已更新 ${selectedItems.length} 篇文献阅读状态。`);
+          });
+        });
+      });
+      menu.showAtMouseEvent(ev);
     });
 
     const copyApaBtn = bar.createEl("button", { cls: "sl-btn", text: "复制 APA7", attr: { type: "button" } });
@@ -824,14 +879,24 @@ export class ScholarLibraryView extends ItemView {
 
     const stRow = body.createDiv({ cls: "sl-field" });
     stRow.createSpan({ cls: "sl-field-label", text: "阅读状态" });
-    const stSel = stRow.createEl("select", { cls: "sl-field-input" });
-    (["unread", "skimming", "reading", "deep", "synthesized"] as ReadingStatus[]).forEach((st) => {
-      const opt = stSel.createEl("option", { value: st, text: READING_STATUS_LABELS[st] });
-      if (st === item.status) opt.selected = true;
+    const stBtn = stRow.createEl("button", {
+      cls: "sl-field-menu-btn",
+      attr: { type: "button" },
     });
-    stSel.addEventListener("change", () =>
-      store.updateItem(item.id, { status: stSel.value as ReadingStatus })
-    );
+    stBtn.createSpan({ text: READING_STATUS_LABELS[item.status] });
+    const stChev = stBtn.createSpan({ cls: "sl-chev" });
+    setIcon(stChev, "chevron-down");
+    stBtn.addEventListener("click", (ev) => {
+      const menu = new Menu();
+      (["unread", "skimming", "reading", "deep", "synthesized"] as ReadingStatus[]).forEach((st) => {
+        menu.addItem((mi) => {
+          mi.setTitle(READING_STATUS_LABELS[st])
+            .setChecked(st === item.status)
+            .onClick(() => store.updateItem(item.id, { status: st }));
+        });
+      });
+      menu.showAtMouseEvent(ev);
+    });
 
     // Abstract + one-click translation + direct selection annotation!
     const absSection = body.createDiv({ cls: "sl-abs-section" });
@@ -882,17 +947,20 @@ export class ScholarLibraryView extends ItemView {
   private attachSelectionAnnotateButton(box: HTMLElement, item: LiteratureItem, sourceTag: string): void {
     box.addEventListener("mouseup", () => {
       const sel = box.ownerDocument.getSelection();
-      if (!sel || sel.isCollapsed) return;
+      if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
       const quote = sel.toString().trim();
       if (quote.length < 2) return;
       if (!box.contains(sel.anchorNode)) return;
+
+      const r = sel.getRangeAt(0).getBoundingClientRect();
+      const anchorRect = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
 
       const existing = box.parentElement?.querySelector(".sl-inline-annotate-pill");
       existing?.remove();
 
       const pill = box.parentElement?.createEl("button", {
         cls: "sl-inline-annotate-pill",
-        text: "+ 将选中内容写入协作批注",
+        text: "+ 就地批注对话",
         attr: { type: "button" },
       });
       if (!pill) return;
@@ -912,6 +980,7 @@ export class ScholarLibraryView extends ItemView {
           sourceLabel: `${item.title.slice(0, 36)} · ${sourceTag}`,
           sourceTag,
           extraContext: item.abstract ?? item.title,
+          anchorRect,
         });
       });
     });
